@@ -1,0 +1,205 @@
+:root{--ink:#20304a;--line:#e5e9f0;--bg:#f5f7fb;--muted:#64748b;--shadow:0 5px 20px #20304a06}
+/* Radical lessons: one scroll area, large Hanzi and compact responsive cards. */
+#modalWrap:has(.pika-study-modal){padding:24px;overflow:hidden;background:#193e2b80}
+#modalBody.pika-study-modal{box-sizing:border-box;width:min(1040px,100%);max-width:none;max-height:calc(100dvh - 48px);padding:0;border:1px solid #d9e8d1;border-radius:24px;background:#fff;color:#24512e;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;font-weight:400;overflow:auto;overscroll-behavior:contain;box-shadow:0 20px 70px #173b292b}
+body:has(#modalWrap[style*="display: flex"]) .pika-radicals-invite{display:none}
+.pika-study-modal *{box-sizing:border-box}
+.pika-study-modal button{font-family:inherit;font-weight:400;cursor:pointer}
+.pika-study-modal .pika-study-header{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 24px;background:#fffffffa;border-bottom:1px solid #edf2e8;backdrop-filter:blur(8px)}
+.pika-study-modal .pika-study-header h2{margin:0;font-size:24px;font-weight:500;line-height:1.4}
+.pika-study-modal .pika-study-close{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:0;border-radius:50%;background:#eff7e9;color:#33783c;font-size:30px;line-height:1}
+.pika-study-content{padding:22px 24px 24px}
+.pika-study-hero{display:grid;grid-template-columns:minmax(180px,.85fr) minmax(0,1.15fr);align-items:center;gap:30px;padding:20px 28px;background:#f6f9f2;border-radius:20px}
+.pika-study-hero>img{display:block;max-width:100%;width:250px;height:230px;object-fit:contain;justify-self:center;border-radius:16px}
+.pika-study-identity{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:22px;row-gap:18px;align-items:center;min-width:0}
+.pika-study-symbol{font:400 clamp(82px,9vw,126px)/1.15 'Microsoft YaHei','PingFang SC',sans-serif;color:#146736}
+.pika-study-description h3{font-size:26px;line-height:1.4;font-weight:500;margin:0 0 5px}
+.pika-study-pronunciation{display:flex;align-items:center;gap:10px;font-size:22px;line-height:1.5}
+.pika-study-description p{font-size:20px;line-height:1.5;margin:4px 0;overflow-wrap:anywhere}
+.pika-study-description .pika-study-variant{font-size:14px;color:#60785c}
+.pika-study-variant span{font-size:25px;color:#226338}
+.pika-study-controls{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
+.pika-study-modal .pika-study-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;min-width:0;padding:10px 16px;border:1px solid #c5deb4;border-radius:13px;background:#fff;color:#2c6c36;font-size:15px;line-height:1.4;text-align:center;white-space:normal;text-decoration:none;box-shadow:0 2px 0 #e5efdc}
+.pika-study-controls .pika-study-btn{flex:1}
+.pika-study-modal .pika-study-known.is-known,.pika-study-modal .pika-study-play{background:#68bb0a;border-color:#68bb0a;color:#fff;box-shadow:0 3px 0 #4d9706}
+.pika-study-modal .pika-study-listen{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-width:44px;min-height:44px;padding:6px 10px;border:0;border-radius:11px;background:#edf7e4;color:#34723c;font-size:14px;line-height:1.4}
+.pika-study-memory{display:flex;align-items:center;gap:14px;margin:16px 0 24px;padding:12px 16px;border-radius:17px;background:#edf7e2}
+.pika-study-memory p{margin:0;font-size:16px;line-height:1.7;overflow-wrap:anywhere}
+.pika-study-mascot{display:block;width:64px;flex:none;aspect-ratio:1.2;overflow:hidden}
+.pika-study-mascot svg{display:block;width:100%;height:100%;overflow:hidden}
+.pika-study-section-title{font-size:22px;font-weight:500;margin:0 0 14px;line-height:1.4}
+.pika-study-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.pika-study-card{min-width:0;border:1px solid #cfe3c1;border-radius:18px;background:#fff;overflow:hidden}
+.pika-study-card summary{display:flex;align-items:center;gap:14px;padding:18px 16px 10px;cursor:pointer;list-style:none;position:relative}
+.pika-study-card summary::-webkit-details-marker{display:none}
+.pika-study-word-art{display:block;width:100%;height:170px;object-fit:contain;background:#fff;border-radius:12px}
+.pika-study-card summary:has(.pika-study-word-art){display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+.pika-study-card summary:has(.pika-study-word-art) .pika-study-word-art{grid-column:1/-1}
+@media(max-width:700px){
+ .pika-study-card summary:has(.pika-study-word-art){grid-template-columns:96px 76px minmax(0,1fr) auto;gap:10px}
+ .pika-study-card summary:has(.pika-study-word-art) .pika-study-word-art{grid-column:1;width:96px;height:110px}
+ .pika-study-card summary:has(.pika-study-word-art) .pika-study-card-han{font-size:48px;width:auto}
+}
+@media(max-width:360px){.pika-study-card summary:has(.pika-study-word-art){grid-template-columns:78px 76px minmax(0,1fr) auto;gap:7px}.pika-study-card summary:has(.pika-study-word-art) .pika-study-word-art{width:78px;height:92px}.pika-study-card summary:has(.pika-study-word-art) .pika-study-card-han{font-size:40px}}
+.pika-study-card summary:focus-visible{outline:3px solid #70b83b;outline-offset:-3px;border-radius:16px}
+.pika-study-card-han{flex:none;font:400 68px/1.2 'Microsoft YaHei','PingFang SC',sans-serif;color:#136736}
+.pika-study-card-info{display:grid;gap:5px;min-width:0;overflow-wrap:anywhere;font-size:17px;line-height:1.5}
+.pika-study-card-info>span:first-child{font-size:18px;color:#467d43}
+.pika-study-chevron{margin-left:auto;flex:none;color:#508a42;transition:transform .15s}
+.pika-study-card[open] .pika-study-chevron{transform:rotate(180deg)}
+.pika-study-card-content{padding:0 16px 16px;display:grid;gap:12px}
+.pika-study-card-content>.pika-study-listen{justify-self:start}
+.pika-study-phrase{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding:12px;background:#f3f8ed;border-radius:12px;overflow-wrap:anywhere}
+.pika-study-phrase>span[lang]{font:400 34px/1.4 'Microsoft YaHei','PingFang SC',sans-serif;color:#1c6233}
+.pika-study-phrase>span{grid-column:1;font-size:15px;line-height:1.6}
+.pika-study-phrase>.pika-study-listen{grid-column:2;grid-row:1/4;align-self:center;padding:6px;max-width:50px}
+.pika-study-example{background:#f0f8e7;border-radius:18px;padding:18px 20px;margin-top:20px}
+.pika-study-example h3,.pika-study-game h3{font-size:21px;font-weight:500;line-height:1.4;margin:0 0 10px}
+.pika-study-example-body{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.pika-study-example-body>div{min-width:0;border-left:3px solid #8fbd65;padding-left:14px}
+.pika-study-example p{margin:4px 0;font-size:17px;line-height:1.6;overflow-wrap:anywhere}
+.pika-study-example .pika-study-example-han{font:400 clamp(28px,3vw,36px)/1.6 'Microsoft YaHei','PingFang SC',sans-serif;color:#176334}
+.pika-study-example .pika-study-example-pinyin{color:#507449}
+.pika-study-example .pika-study-btn{flex:none}
+.pika-study-game{display:flex;align-items:center;gap:16px;padding:18px;margin-top:20px;border:1px solid #cfe3c1;border-radius:18px;background:#fcfef9}
+.pika-study-game .pika-study-mascot{width:80px}
+.pika-study-game>div{flex:1;min-width:0}
+.pika-study-game h3{margin-bottom:4px}
+.pika-study-game p{font-size:15px;line-height:1.6;margin:0 0 4px}
+.pika-study-game small{font-size:13px;color:#667c5f;line-height:1.5}
+.pika-study-modal .pika-study-play{font-size:17px;padding:13px 20px;flex:none}
+@media(max-width:700px){
+ #modalWrap:has(.pika-study-modal){padding:0}
+ #modalBody.pika-study-modal{width:100%;height:100dvh;max-height:100dvh;border-radius:0;border:0}
+ .pika-study-modal .pika-study-header{padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
+ .pika-study-modal .pika-study-header h2{font-size:20px}
+ .pika-study-content{padding:14px 14px max(24px,env(safe-area-inset-bottom))}
+ .pika-study-hero{grid-template-columns:120px minmax(0,1fr);gap:12px;padding:14px;border-radius:16px;align-items:start}
+ .pika-study-hero>img{width:120px;height:138px;align-self:center}
+ .pika-study-identity{display:contents}
+ .pika-study-symbol{grid-column:2;font-size:72px;line-height:1;text-align:left}
+ .pika-study-description{grid-column:2}
+ .pika-study-description h3{font-size:22px}
+ .pika-study-pronunciation{font-size:18px;gap:8px}
+ .pika-study-description p{font-size:17px}
+ .pika-study-hero>img{grid-row:1/3}
+ .pika-study-controls{grid-column:1/-1;gap:8px;margin-top:4px}
+ .pika-study-modal .pika-study-btn{font-size:14px;padding:10px 12px}
+ .pika-study-memory{padding:10px 12px;gap:10px;margin:12px 0 20px}
+ .pika-study-memory p{font-size:15px}
+ .pika-study-mascot{width:48px}
+ .pika-study-section-title{font-size:20px;margin-bottom:12px}
+ .pika-study-cards{grid-template-columns:minmax(0,1fr);gap:10px}
+ .pika-study-card summary{padding:14px;gap:16px}
+ .pika-study-card-han{font-size:56px;width:68px;text-align:center}
+ .pika-study-card-info{font-size:17px}
+ .pika-study-card-content{padding:0 14px 14px}
+ .pika-study-example{padding:16px 14px;margin-top:16px}
+ .pika-study-example-body{flex-wrap:wrap;gap:12px}
+ .pika-study-example p{font-size:16px}
+ .pika-study-example h3,.pika-study-game h3{font-size:20px}
+ .pika-study-example .pika-study-example-han{font-size:30px}
+ .pika-study-example .pika-study-btn{margin-left:auto}
+ .pika-study-game{flex-wrap:wrap;gap:12px;padding:14px;margin-top:16px}
+ .pika-study-game .pika-study-mascot{width:58px}
+ .pika-study-modal .pika-study-play{width:100%;font-size:16px}
+}
+body{background:var(--bg);color:var(--ink);line-height:1.55}
+button,a,input{-webkit-tap-highlight-color:transparent}button{touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #7c3aed;outline-offset:3px}
+.pika-page-header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:8;padding-top:env(safe-area-inset-top)}
+.pika-header-inner{max-width:1120px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 24px}
+.pika-brand{display:flex;align-items:center;gap:10px;min-width:0}.pika-brand img{object-fit:contain;flex-shrink:0}.pika-brand strong{display:block;font-size:15px;line-height:1.35}.pika-brand small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.pika-back{font-size:14px;font-weight:750;color:#6d43cd;white-space:nowrap;display:flex;align-items:center;min-height:44px}
+.shell{max-width:1120px;margin:auto;padding:28px 24px max(32px,env(safe-area-inset-bottom))}
+.pika-page-title{margin-bottom:20px}.pika-page-title h1{font-size:30px;line-height:1.2;letter-spacing:-.7px;margin:0 0 8px}.pika-page-title p{font-size:15px;color:var(--muted);margin:0}
+.hero{border:1px solid var(--line);border-radius:20px;background:#fff;box-shadow:var(--shadow);overflow:visible}.hero:before,.hero:after{display:none}
+.hero-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:16px;align-items:stretch}
+.nav-btn{font-size:14px;line-height:1.35;padding:12px 8px;border-radius:12px;min-width:0;min-height:48px;justify-content:center;gap:5px;box-shadow:none;color:#526178;border-color:var(--line)}
+.nav-btn.primary{background:#eeefff;color:#6742cf;border-color:#dfd8ff}
+.hero-nav .search{grid-column:1/-1;width:100%;min-width:0;margin:4px 0 0;padding:10px 14px;border-radius:12px;background:#f8fafc;box-shadow:none;border-color:var(--line)}
+.search input{font-size:16px;min-width:0;min-height:28px}.search>span{font-size:20px!important}
+.toolbar{flex-wrap:nowrap;overflow-x:auto;gap:7px;padding:3px 2px 10px;margin:18px -2px 0;scroll-padding:4px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scroll-margin-top:100px}
+.tab-btn{flex-shrink:0;font-size:14px;padding:9px 14px;min-height:44px;border-radius:12px;box-shadow:none;border-color:var(--line)}.tab-btn.all{background:#15834a;border-color:#15834a}
+.sort{font-size:13px;padding:6px 0;border:0;background:transparent;box-shadow:none;margin:0 0 10px auto}
+.pika-lesson-intro{font-size:14px;line-height:1.6;padding:12px 14px!important;border-radius:12px!important;font-weight:500!important}
+.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{border-color:var(--line);border-radius:18px;box-shadow:var(--shadow);min-width:0}.art{height:auto;aspect-ratio:1.2;padding:12px}.num{width:28px;height:28px;font-size:14px;right:8px;top:8px}
+.card-body{padding:12px}.headrow{gap:8px}.hanzi{font-size:48px}.labels{gap:5px}.pinyin{font-size:15px;overflow-wrap:anywhere}.pill{font-size:14px;padding:3px 9px}.mean{font-size:14px;padding:6px 8px;border-radius:10px;overflow-wrap:anywhere}
+.meta{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:7px;margin-top:10px}.mini{font-size:13px;padding:8px 5px;min-height:44px;min-width:0}.meta>.mini:first-child{grid-column:1/-1;background:#f0f9e9;color:#23733d;border-color:#d7eacb}.meta>.speaker{margin:0;width:44px}
+.pager{gap:8px;margin:22px 0;flex-wrap:wrap;max-width:100%}.pagecircle{min-width:44px;min-height:44px}
+.gamebar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding:18px;border-radius:18px;border-color:var(--line);box-shadow:var(--shadow)}.gamebar .left{min-width:0;gap:10px}.small-pika{background:transparent;border-radius:0;width:56px;height:56px;flex-shrink:0}.small-pika img{display:block;width:100%;height:100%;object-fit:contain}.gamebar .left>div>div:first-child{font-size:19px!important;color:var(--ink)!important}.gamebar .status{font-size:13px;color:var(--muted)}.gamebar>.progress{grid-row:2;grid-column:1;height:8px}.gamebar>#scoreTxt{grid-row:2;grid-column:2;text-align:right}.playbtn{font-size:15px;padding:12px 18px;min-height:48px;border-radius:13px;justify-content:center;box-shadow:none}
+.pika-game-avatar{background:transparent;border:0}.pika-game-avatar img{width:100%;height:100%;object-fit:contain}.pika-game-title{white-space:normal}.pika-game-top{align-items:flex-start}.pika-game-actions{flex-shrink:0}
+.modalwrap{padding:16px}.modal{border-radius:20px;max-height:calc(100dvh - 32px);overscroll-behavior:contain}.close{min-width:44px;min-height:44px}.pika-study-buttons button,.pika-study-word-actions button{min-height:44px}.pika-word-card{min-width:0}.pika-study-toptext{min-width:0;overflow-wrap:anywhere}
+@media(max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-nav{grid-template-columns:repeat(3,minmax(0,1fr))}.hero-nav .nav-btn:first-child{grid-column:span 2}}
+@media(max-width:600px){
+ .pika-header-inner{padding:10px 14px;gap:8px}.pika-brand{gap:8px}.pika-brand img{width:40px;height:40px}.pika-brand strong{font-size:12px;max-width:175px}.pika-brand small{font-size:10px}.pika-back{font-size:12px}
+ .shell{padding:20px 12px max(24px,env(safe-area-inset-bottom))}.pika-page-title{margin-bottom:16px}.pika-page-title h1{font-size:26px}.pika-page-title p{font-size:14px}
+ .hero-nav{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:7px}.hero-nav .nav-btn:first-child{grid-column:1/-1}.nav-btn{font-size:13px;padding:10px 6px;min-height:44px}.hero-nav .search{min-width:0;margin-top:3px}.search input{font-size:16px}
+ .toolbar{margin-top:14px}.tab-btn{font-size:13px;padding:9px 12px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.art{height:auto;aspect-ratio:1.1;padding:8px}.card-body{padding:10px}.hanzi{font-size:42px}.headrow{gap:6px}.pinyin{font-size:13px}.pill{font-size:12px;padding:3px 7px}.mean{font-size:13px}.pika-lesson-intro{font-size:13px}
+ .gamebar{grid-template-columns:1fr auto;gap:12px;padding:14px}.gamebar .left{grid-column:1/-1}.gamebar .left>div>div:first-child{font-size:17px!important}.gamebar>.playbtn{grid-column:1/-1;grid-row:3;width:100%}.gamebar>.progress{grid-row:2}.gamebar>#scoreTxt{grid-row:2}
+ .modalwrap{padding:8px}.modal{padding:14px 12px;max-height:calc(100dvh - 16px);border-radius:18px}.pika-study-head{grid-template-columns:80px minmax(0,1fr);gap:10px}.pika-study-head>img{width:80px}.pika-study-radical{font-size:42px;gap:6px}.pika-study-radical span{font-size:18px}.pika-study-steps{gap:5px}.pika-study-steps span{font-size:11px;padding:6px 8px}.pika-words-grid{grid-template-columns:1fr}.pika-word-card{grid-template-columns:52px minmax(0,1fr)!important}.pika-game-title{font-size:13px}.pika-game-actions{gap:4px}.pika-iconbtn{min-height:44px}
+}
+@media(max-width:360px){.pika-brand strong{max-width:140px;font-size:11px}.headrow{flex-direction:column}.hanzi{font-size:44px}.labels{padding-top:0;gap:3px}.mini{font-size:12px}.pika-game-title{font-size:12px}}
+.pika-result{grid-column:1/-1;grid-row:1/-1;min-height:0;max-height:100%;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;padding:20px 16px;background:#fff;border:1px solid var(--line);border-radius:22px;text-align:center}
+.pika-result-art{width:144px;aspect-ratio:1.2;flex-shrink:0;overflow:hidden}.pika-result-art svg{display:block;width:100%;height:100%;overflow:hidden}
+
+.pika-result-label{font-size:11px;letter-spacing:.1em;font-weight:850;color:#6c7e90}.pika-result h2{font-size:20px;line-height:1.4;margin:0;max-width:540px;color:#1d583c}.pika-result-score{font-size:26px;font-weight:850;color:#167940}.pika-result-score span{font-size:15px;color:#576e60;font-weight:650}.pika-result .pika-result-message{font-size:14px;font-weight:500;line-height:1.6;color:#5c7166;margin:0;max-width:490px}.pika-result-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin-top:6px}.pika-result-actions button{min-height:46px;font-size:14px}.pika-result-champion{background:radial-gradient(ellipse at 50% 0,#fff2bf 0,transparent 65%),#fff;border-color:#f0d98d}.pika-result-champion h2{color:#916215}.pika-result-champion .pika-result-label{color:#a37b21}.pika-victory-sparkles{font-size:25px;color:#d29c13;letter-spacing:8px;animation:pika-victory-glow 1.3s ease-in-out 3 alternate}
+@keyframes pika-victory-glow{from{opacity:.5;transform:scale(.95)}to{opacity:1;transform:scale(1.07)}}
+@media(max-width:600px){.pika-result{padding:16px 12px;gap:9px}.pika-result-art{width:128px}.pika-result h2{font-size:18px}.pika-result .pika-result-message{font-size:14px}.pika-result-actions{width:100%}.pika-result-actions button{justify-content:center;width:100%}.pika-result-score{font-size:24px}.pika-result-score span{font-size:13px}}
+@media(max-height:580px){.pika-result{justify-content:flex-start;padding:10px;gap:6px}.pika-result-art{width:100px}.pika-result h2{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.pika-victory-sparkles{animation:none}}
+
+.pika-game-feedback{display:flex;align-items:center;gap:8px;font-size:13px!important;font-weight:500;line-height:1.45;min-width:0}.pika-feedback-art{display:block;width:44px;min-width:44px;flex-shrink:0}.pika-feedback-art svg{width:44px;height:38px;overflow:hidden}.pika-result-label{font-size:10px}.pika-result-actions button{font-size:13px}
+.pika-radicals-invite{position:fixed;right:16px;bottom:max(24px,env(safe-area-inset-bottom));z-index:30;width:190px;padding:8px;background:#f3fbe8;border:2px solid #b7e18d;border-radius:20px;box-shadow:0 5px 16px #34591c22}
+.pika-radicals-invite[hidden]{display:none}
+.pika-radicals-invite small{overflow-wrap:anywhere}
+#pikaGameOverlay .pika-game-title{flex-wrap:wrap;row-gap:2px}
+#pikaGameOverlay .pika-round-topic{flex-basis:100%;font-size:13px;font-weight:400;color:#426d46;letter-spacing:0;line-height:1.5}
+#pikaGameOverlay .pika-game-promptText p{color:#426d46;line-height:1.7}
+.pika-radicals-invite button{display:flex;align-items:center;gap:8px;width:100%;padding:0;min-height:56px;border:0;background:transparent;color:#468b12;text-align:left}
+.pika-invite-art{display:block;width:56px;flex-shrink:0}.pika-invite-art svg{width:100%;height:auto}
+.pika-radicals-invite strong{display:block;font-size:13px;line-height:1.4}.pika-radicals-invite small{display:block;font-size:11px;color:#647b4c;line-height:1.4;margin-top:3px}
+.shell{padding-bottom:125px}
+/* Clear, light game typography; give Chinese characters their own scale. */
+#pikaGameOverlay{font-weight:400;overflow-y:auto}
+#pikaGameOverlay .pika-game-shell{height:auto;min-height:100dvh;grid-template-rows:auto auto minmax(320px,1fr) auto}
+#pikaGameOverlay .pika-game-title,#pikaGameOverlay .pika-iconbtn,#pikaGameOverlay .pika-game-next,#pikaGameOverlay .pika-game-step b,#pikaGameOverlay .pika-game-score,#pikaGameOverlay .pika-game-clock,#pikaGameOverlay .pika-result-label,#pikaGameOverlay .pika-result-score,#pikaGameOverlay .pika-result-score span{font-weight:500}
+#pikaGameOverlay .pika-game-promptText h2,#pikaGameOverlay .pika-game-promptText p,#pikaGameOverlay .pika-choice,#pikaGameOverlay .pika-result h2,#pikaGameOverlay .pika-result p{font-weight:400}
+#pikaGameOverlay .pika-game-hanzi{font-weight:400;font-family:'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif;line-height:1.2}
+#pikaGameOverlay .pika-choice-vn{font-size:clamp(18px,2.4vw,23px);line-height:1.5}
+#pikaGameOverlay .pika-learning-hanzi{font-family:'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif;font-weight:400;display:inline-block;line-height:1.25;vertical-align:middle}
+#pikaGameOverlay .pika-choice .pika-learning-hanzi{font-size:clamp(44px,7vw,64px)}
+#pikaGameOverlay .pika-game-promptText .pika-learning-hanzi{font-size:1.6em}
+#pikaGameOverlay .pika-game-prompt{height:auto;min-height:160px}
+#pikaGameOverlay .pika-game-main{grid-template-rows:auto auto}
+#pikaGameOverlay .pika-choices{grid-template-rows:repeat(2,minmax(120px,1fr));min-height:260px}
+#pikaGameOverlay .pika-choice{overflow:visible;min-height:120px}
+#pikaGameOverlay .pika-game-bottom{align-items:center;flex-wrap:wrap;padding-bottom:5px}
+#pikaGameOverlay .pika-game-feedback{font-weight:400}
+#pikaGameOverlay .pika-game-feedback.is-explanation{flex:1 0 100%;font-size:20px!important;line-height:1.7;background:#f0fae6;border:1px solid #b9dc9b;border-left:4px solid #66b82a;border-radius:14px;padding:14px;color:#214d32;align-items:flex-start}
+#pikaGameOverlay .is-explanation .pika-learning-hanzi{font-size:2em;color:#116333;margin:0 3px}
+#pikaGameOverlay .pika-feedback-copy{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere}
+#pikaGameOverlay .pika-feedback-line{display:block}
+#pikaGameOverlay .pika-game-next{margin-left:auto}
+@media(max-width:600px){
+ #pikaGameOverlay .pika-game-shell{grid-template-rows:auto auto minmax(340px,1fr) auto}
+ #pikaGameOverlay .pika-game-prompt{min-height:145px}
+ #pikaGameOverlay .pika-game-hanzi{font-size:clamp(64px,18vw,100px)}
+ #pikaGameOverlay .pika-vocab-hanzi{font-size:clamp(36px,10vw,60px)}
+ #pikaGameOverlay .pika-game-feedback.is-explanation{font-size:18px!important;padding:12px;gap:8px}
+ #pikaGameOverlay .pika-choice .pika-learning-hanzi{font-size:44px}
+ #pikaGameOverlay .pika-choice-vn{font-size:18px}
+}
+@media(max-width:700px){.pika-radicals-invite{right:8px;bottom:max(12px,env(safe-area-inset-bottom));width:166px;padding:7px}.pika-radicals-invite button{min-height:48px;gap:6px}.pika-invite-art{width:44px}.pika-radicals-invite strong{font-size:12px}.pika-radicals-invite small{font-size:10px}}
+
+.pika-study-character{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.pika-study-icon-actions{display:flex;gap:4px}
+.pika-study-symbol-wrap{display:flex;align-items:center;gap:8px}
+.pika-study-icon-actions .pika-study-listen{padding:4px;min-width:36px;min-height:44px;font-size:18px}
+@media(max-width:700px){.pika-study-symbol-wrap{grid-column:2}.pika-study-character .pika-study-card-han{width:auto}}
+
+/* Keep the next action above mobile browser controls and the gesture area. */
+@media(max-width:700px){
+ #pikaGameOverlay .pika-game-bottom{position:sticky;bottom:0;z-index:2;background:#f7fcf3;padding:12px 0 calc(28px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 12px #f7fcf3}
+ #pikaGameOverlay .pika-game-next{min-height:44px}
+}
