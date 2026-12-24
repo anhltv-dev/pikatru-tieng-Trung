@@ -239,7 +239,7 @@
     portal.visible = gemCount() === NG; tier(); hud();
   }
   function ambient(t, dt) {
-    stepTrail(t, dt);
+    stepTrail(t, dt); stepGold(t, dt);
     bot.visible = state !== 'title';
     dog.visible = state !== 'title' && mode !== 'boss' && Mi.has('pet');
     if (dog.visible) {
@@ -354,7 +354,7 @@
     } else { cur.found++; smash(b, [b.col, '#ffffff', '#7dff8f']); stepText(); if (cur.found < cur.need) { Sound.fx('part'); add(20); return; } }
     finish();
   }
-  function add(n) { S.score = Math.max(0, S.score + n); pop((n > 0 ? '+' : '−') + Math.abs(n), n > 0 ? '#8dff9d' : '#ffb14a'); hud(); }
+  function add(n) { Mi.earn(n); S.score = Math.max(0, S.score + n); pop((n > 0 ? '+' : '−') + Math.abs(n), n > 0 ? '#8dff9d' : '#ffb14a'); hud(); }
   function wrong(b) {
     var q = cur.q; cur.missed = true; combo = 0; Sound.setCombo(0); Sound.fx('bad'); add(mode === 'boss' ? -15 : -10); flash('rgba(255,120,40,.75)'); b.shake = .5; var i = Math.floor(Math.random() * CHEER.length);
     if (q.type !== 'seq') { b.on = false; drawBoard(b, 'off'); }
@@ -441,19 +441,19 @@
   }
   function leaveBoss() { mode = 'zone'; boss.g.visible = false; show($('bossbar'), false); endSession(); goHome(); }
   function victory() {
-    state = 'cut'; document.body.classList.remove('asking'); clearBoards(); show($('ask'), false); boss.hp = 0; bossBar(); boss.dead = T; S.boss = true; S.wins++; S.score += 1000; S.xu += 50; save(); hud(); Sound.setMusic('win'); Sound.fx('gem'); Sound.say('l_win'); bot.cheer = 9; var A = W.ARENA;
+    state = 'cut'; document.body.classList.remove('asking'); clearBoards(); show($('ask'), false); boss.hp = 0; bossBar(); boss.dead = T; S.boss = true; S.wins++; S.score += 1000; Mi.earn(1000); S.xu += 50; save(); hud(); Sound.setMusic('win'); Sound.fx('gem'); Sound.say('l_win'); bot.cheer = 9; var A = W.ARENA;
     toast('🐲 “Ta thua rồi! Giỏi quá đi! Mình làm bạn nhé?”', 5000); for (var k = 0; k < 26; k++) setTimeout(function () { burst(A.x + (Math.random() - .5) * 24, A.y + 7 + Math.random() * 7, A.z - 6 + Math.random() * 6, 50, [rand(CONF), rand(CONF), '#fff'], 9, .24, 1.6, 5); Sound.fx('firework'); }, k * 420);
     setTimeout(function () {
       state = 'win'; unlock(); show($('win'), true); var f = 0, n = 0; ACT.forEach(function (z) { f += S.zones[z.id].first; n += S.zones[z.id].seen; }); var p = Math.round(f / Math.max(1, n) * 100);
-      $('win').querySelector('.big').innerHTML = '👑 Bánh Mỳ đã đánh bại Rồng Quên Bài! 👑<br>⭐ ' + S.score + ' điểm &nbsp; 🎯 Đúng ngay lần đầu: ' + p + '%<br>🏆 Danh hiệu: ' + (p >= 90 ? 'HUYỀN THOẠI TRI THỨC' : p >= 70 ? 'ANH HÙNG ĐẢO TRI THỨC' : 'NHÀ THÁM HIỂM KIÊN CƯỜNG') + '<br>Số lần phá đảo: ' + S.wins + (p < 90 ? '<br><small>Chơi lại để đạt trên 90% nhé!</small>' : '');
+      $('win').querySelector('.big').innerHTML = '👑 ' + who() + ' đã đánh bại Rồng Quên Bài! 👑<br>⭐ ' + S.score + ' điểm &nbsp; 🎯 Đúng ngay lần đầu: ' + p + '%<br>🏆 Danh hiệu: ' + (p >= 90 ? 'HUYỀN THOẠI TRI THỨC' : p >= 70 ? 'ANH HÙNG ĐẢO TRI THỨC' : 'NHÀ THÁM HIỂM KIÊN CƯỜNG') + '<br>Số lần phá đảo: ' + S.wins + (p < 90 ? '<br><small>Chơi lại để đạt trên 90% nhé!</small>' : '');
     }, 7500);
   }
 
   // ---------- menus ----------
-  function menu(html) { $('menu').firstChild.innerHTML = html; show($('menu'), true); }
+  function menu(html) { $('menu').firstChild.classList.remove('gold'); $('menu').firstChild.innerHTML = html; show($('menu'), true); }
   function pauseMenu() {
     if (state === 'title' || state === 'win') return; paused = true; Sound.stopVoice(); keys = {};
-    menu('<h2>⏸️ Tạm nghỉ</h2><div class="set"><label>🎵 Nhạc <input type="range" id="oM" min="0" max="1" step=".05" value="' + Sound.opts.music + '"></label><label>🔔 Tiếng động <input type="range" id="oS" min="0" max="1" step=".05" value="' + Sound.opts.sfx + '"></label><label>🗣️ Giọng đọc <input type="range" id="oV" min="0" max="1" step=".05" value="' + Sound.opts.voice + '"></label><label><input type="checkbox" id="oL"' + (low ? ' checked' : '') + '> Đồ hoạ nhẹ (máy yếu)</label></div><div class="row"><button class="btn" data-a="go">▶️ Chơi tiếp</button><button class="btn b2" data-a="book">📒 Sổ tay</button><button class="btn b2" data-a="guide">❓ Cách chơi</button><button class="btn b2" data-a="pick">📚 Đổi môn</button><button class="btn b2" data-a="calpause">📅 Chuyên cần</button><button class="btn b3" data-a="home">🏝️ Về giữa đảo</button></div>');
+    menu('<h2>⏸️ Tạm nghỉ</h2><div class="set"><label>🎵 Nhạc <input type="range" id="oM" min="0" max="1" step=".05" value="' + Sound.opts.music + '"></label><label>🔔 Tiếng động <input type="range" id="oS" min="0" max="1" step=".05" value="' + Sound.opts.sfx + '"></label><label>🗣️ Giọng đọc <input type="range" id="oV" min="0" max="1" step=".05" value="' + Sound.opts.voice + '"></label><label><input type="checkbox" id="oL"' + (low ? ' checked' : '') + '> Đồ hoạ nhẹ (máy yếu)</label></div><div class="row"><button class="btn" data-a="go">▶️ Chơi tiếp</button><button class="btn b2" data-a="book">📒 Sổ tay</button><button class="btn b2" data-a="guide">❓ Cách chơi</button><button class="btn b2" data-a="pick">📚 Đổi môn</button><button class="btn b2" data-a="calpause">📅 Chuyên cần</button>' + (Mi.seat() ? '<button class="btn b2" data-a="rank">🏆 Xếp hạng</button>' : '') + '<button class="btn b3" data-a="home">🏝️ Về giữa đảo</button></div>');
     ['oM', 'oS', 'oV'].forEach(function (i, k) { $(i).oninput = function () { Sound.opts[['music', 'sfx', 'voice'][k]] = +this.value; Sound.apply(); save(); }; }); $('oL').onchange = function () { S.opts.low = this.checked; quality(this.checked); save(); };
   }
   function guide(from) {
@@ -473,7 +473,7 @@
     for (i = 0; i < lead; i++) cells += '<i></i>';
     for (i = 1; i <= len; i++) { var d = Mi.dstr(new Date(m.getFullYear(), m.getMonth(), i)), c = Mi.dayN(d); cells += '<i class="d' + (c >= Mi.GOAL ? ' ok' : '') + (d === Mi.today() ? ' now' : '') + '">' + (c >= Mi.GOAL ? '🍞' : i) + (c && c < Mi.GOAL ? '<u>' + c + '</u>' : '') + '</i>'; }
     var nx = GIFTS.filter(function (g) { return g.d > n; })[0];
-    var h = '<h2>📅 Lịch chuyên cần của Mỳ</h2><div class="cal"><div><div class="mh"><button data-a="calp">◀</button><b>Tháng ' + (m.getMonth() + 1) + '/' + m.getFullYear() + '</b><button data-a="caln"' + (calM >= 0 ? ' disabled' : '') + '>▶</button></div><div class="mg">' + ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(function (x) { return '<b>' + x + '</b>'; }).join('') + cells + '</div></div><div class="cr">'
+    var h = '<h2>📅 Lịch chuyên cần của ' + who() + '</h2><div class="cal"><div><div class="mh"><button data-a="calp">◀</button><b>Tháng ' + (m.getMonth() + 1) + '/' + m.getFullYear() + '</b><button data-a="caln"' + (calM >= 0 ? ' disabled' : '') + '>▶</button></div><div class="mg">' + ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(function (x) { return '<b>' + x + '</b>'; }).join('') + cells + '</div></div><div class="cr">'
       + '<p><b>Hôm nay:</b> ' + (dn >= Mi.GOAL ? 'đã đủ, giỏi quá! 🍞' : dn + '/' + Mi.GOAL + ' câu, thêm ' + (Mi.GOAL - dn) + ' câu là được 🍞') + '</p><p><b>Tuần này:</b> ' + wk + ' ngày &nbsp; <b>Tất cả:</b> ' + n + ' ngày</p>'
       + GIFTS.map(function (g) { var own = n >= g.d; return '<div class="gf' + (own ? ' own' : '') + '"><span>' + (own ? g.icon : '🔒') + '</span><b>' + g.t + '<small>' + (own ? 'Đã nhận' : 'Còn ' + (g.d - n) + ' ngày') + '</small></b>' + (own && g.id !== 'xu' ? '<button data-a="gift" data-g="' + g.id + '">' + (Mi.has(g.id) ? 'Đang dùng ✓' : 'Dùng') + '</button>' : '') + '</div>'; }).join('')
       + '<p class="nt">' + (nx ? 'Nghỉ một hôm cũng không mất dấu nào đâu nhé!' : 'Con đã nhận hết quà rồi. Siêu chăm chỉ!') + '</p></div></div>';
@@ -485,11 +485,71 @@
   }
   function codeBox() {
     var on = !!Mi.code();
-    menu('<h2>🔑 Mã số của Mỳ</h2><p style="font-weight:700">' + (on ? 'Máy này đã có mã. Dùng xong máy của người khác thì bấm Thoát nhé, điểm vẫn được giữ.' : 'Gõ 8 số của Mỳ để lấy điểm, xu và lịch chuyên cần về máy này.') + '</p>' + (on ? '' : '<input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="numeric" placeholder="0000 0000">') + '<p id="cerr"></p><div class="row">' + (on ? '<button class="btn" data-a="leave">🚪 Thoát khỏi máy này</button>' : '<button class="btn" data-a="codeok">Vào thôi!</button>') + '<button class="btn b3" data-a="cal">Quay lại</button></div>');
+    menu('<h2>🔑 Mã số của con</h2><p style="font-weight:700">' + (on ? 'Máy này đã có mã. Dùng xong máy của người khác thì bấm Thoát nhé, điểm vẫn được giữ.' : 'Gõ 8 số của con để lấy điểm, xu và lịch chuyên cần về máy này.') + '</p>' + (on ? '' : '<input id="code" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="numeric" placeholder="0000 0000">') + '<p id="cerr"></p><div class="row">' + (on ? '<button class="btn" data-a="leave">🚪 Thoát khỏi máy này</button>' : '<button class="btn" data-a="codeok">Vào thôi!</button>') + '<button class="btn b3" data-a="cal">Quay lại</button></div>');
     if (!on) { $('code').focus(); $('code').onkeydown = function (e) { if (e.key === 'Enter') enterCode(); }; }
   }
   function enterCode() {
-    $('cerr').textContent = 'Đang mở…'; Mi.setCode($('code').value).then(function (ok) { if (ok) { show($('bCode'), false); calendar(bookFrom); } else if ($('cerr')) $('cerr').textContent = 'Mã số chưa đúng, con xem lại 8 số nhé!'; });
+    $('cerr').textContent = 'Đang mở…'; Mi.setCode($('code').value).then(function (ok) { if (ok) { buttons(); if (Mi.played()) whose(); else signedIn(); } else if ($('cerr')) $('cerr').textContent = 'Mã số chưa đúng, con xem lại 8 số nhé!'; });
+  }
+  // ---------- players, nicknames, leaderboard ----------
+  var ANI = ['🐣', '🐶', '🐱', '🦊', '🐼', '🐯', '🐸', '🐵', '🦄', '🐰', '🐨', '🐙'], ani = '', tab = 'd';
+  function who() { return Mi.me('n') || (Mi.code() ? 'con' : 'Bánh Mỳ'); }
+  function buttons() { show($('bCode'), !!KHO && !Mi.code()); show($('bRank'), !!KHO && !!Mi.code()); }
+  function whose() { menu('<h2>🤔 Điểm trên máy này là của con à?</h2><p style="font-weight:700">Máy này đã có người chơi trước đó.</p><div class="row"><button class="btn" data-a="mine">Của con, gộp vào</button><button class="btn b2" data-a="notmine">Của bạn khác</button></div>'); }
+  function signedIn() { Mi.sync().then(function () { if (!Mi.seat()) calendar(bookFrom); else if (Mi.me('n')) ranking(bookFrom); else nickBox(); }); }
+  function nickBox() {
+    ani = Mi.me('a') || rand(ANI);
+    menu('<h2>✏️ Biệt danh của con</h2><p style="font-weight:700">Các bạn sẽ thấy tên này trên bảng xếp hạng. Đừng dùng họ tên thật nhé!</p><input id="code" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Ví dụ: Siêu Rồng"><div class="ani">' + ANI.map(function (a) { return '<button data-a="ani" data-g="' + a + '"' + (a === ani ? ' class="on"' : '') + '>' + a + '</button>'; }).join('') + '</div><p id="cerr"></p><div class="row"><button class="btn" data-a="nickok">Xong!</button></div>');
+    $('code').value = Mi.me('n'); $('code').onkeydown = function (e) { if (e.key === 'Enter') nickOk(); };
+  }
+  function nickOk() { var n = Mi.cut($('code').value); if (n.length < 2) { $('cerr').textContent = 'Biệt danh cần ít nhất 2 chữ nhé!'; return; } Mi.setMe(n, ani); ranking(bookFrom); }
+  var KIND = { d: ['Hôm nay', 'Nhất ngày', 'hôm qua', '🌟'], w: ['Tuần này', 'Nhất tuần', 'tuần trước', '🏆'], m: ['Tháng này', 'Nhất tháng', 'tháng trước', '👑'] }, bd = null;
+  function champs(l, k) { return Mi.rank(l, k, 1).filter(function (e) { return e.r === 1 && e.s > 0; }); }
+  function ranking(from) {
+    if (from) bookFrom = from; if (!bd) menu('<h2>🏆 Bảng xếp hạng</h2><p style="font-weight:700">Đang tải…</p><div class="row"><button class="btn" data-a="back">Đóng</button></div>'); else drawRank();
+    var e = $('menu').firstChild.firstChild; Mi.board().then(function (l) { bd = l; if (e.isConnected || $('rk')) drawRank(); }, function (x) { if (!bd && e.isConnected) e.nextSibling.textContent = x.message === 'code' ? 'Bảng xếp hạng chưa được mở. Nhờ người lớn kiểm tra nhé!' : '📴 Chưa có mạng, lát nữa con xem lại nhé!'; });
+  }
+  function drawRank() {
+    var h = '<h2 id="rk"><i>🏆</i> BẢNG VÀNG <i>🏆</i></h2><div class="hon">' + ['d', 'w', 'm'].map(function (k) { var c = champs(bd, k), t = KIND[k]; return '<div><span>' + t[3] + '</span><b>' + t[1] + '<small>' + t[2] + '</small></b><em>' + (c.length ? c.slice(0, 3).map(function (e) { return e.a + ' ' + e.n; }).join('<br>') : '<small>Đang chờ chủ nhân</small>') + '</em></div>'; }).join('') + '</div><div class="tabs">'
+      + ['d', 'w', 'm'].map(function (k) { return '<button data-a="tab" data-g="' + k + '"' + (k === tab ? ' class="on"' : '') + '>' + KIND[k][0] + '</button>'; }).join('') + '</div>';
+    var r = Mi.rank(bd, tab, 0), on = r.filter(function (e) { return e.s > 0; }), rest = r.filter(function (e) { return !e.s; }), you = function (e) { return e.mine ? ' me' : ''; };
+    h += on.length ? '<div class="pod">' + [1, 0, 2].map(function (i) { var e = on[i]; return e ? '<div class="p' + e.r + you(e) + '"><u>' + (e.r === 1 ? '👑' : '') + '</u><span>' + e.a + '</span><b>' + e.n + '</b><div><strong>' + e.r + '</strong>' + e.s + ' điểm<small>🍞 ' + e.t + ' ngày</small></div></div>' : '<div class="p0"></div>'; }).join('') + '</div>' : '<p style="font-weight:800;padding:14px">Bục vàng đang trống. Con lên nhận hạng nhất đi nào!</p>';
+    h += '<div class="rk">' + on.slice(3).map(function (e) { return '<div class="' + you(e) + '"><b>' + e.r + '</b><span>' + e.a + ' ' + e.n + '</span><small>🍞 ' + e.t + '</small><b>' + e.s + '</b></div>'; }).join('');
+    if (rest.length) h += '<p class="nt">Chưa có điểm ' + KIND[tab][0].toLowerCase() + ': ' + rest.map(function (e) { return e.a + ' ' + e.n; }).join(', ') + '</p>';
+    var c = $('menu').firstChild, y = c.querySelector('#rk') ? c.scrollTop : 0; menu(h + '</div><div class="row"><button class="btn" data-a="back">Đóng</button><button class="btn b3" data-a="nick">✏️ Đổi biệt danh</button></div>'); c.classList.add('gold'); c.scrollTop = y; drawGold();
+  }
+  // the same champions on a golden monument in the plaza
+  var gold = null;
+  function buildGold() {
+    var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 640; var tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+    var g = new THREE.Group(), au = W.mat('#ffc21a', { emissive: '#c77a00', emissiveIntensity: .45 }), dk = W.mat('#e09a10', { emissive: '#7a4300', emissiveIntensity: .4 });
+    [-3.7, 3.7].forEach(function (x) { W.bx(g, dk, 1.3, .5, 1.3, x, .25, 0); W.bx(g, au, .75, 6.4, .75, x, 3.4, 0); W.bx(g, dk, 1.1, .45, 1.1, x, 6.75, 0); W.bx(g, new THREE.MeshBasicMaterial({ color: '#fff3a0' }), .6, .6, .6, x, 7.25, 0); });
+    W.bx(g, au, 7, .5, .7, 0, 6.35, 0); W.bx(g, au, 7, .5, .7, 0, 1.75, 0); W.bx(g, '#3a1c6e', 6.8, 4.3, .3, 0, 4.05, -.05); var f = new THREE.Mesh(new THREE.PlaneGeometry(6.64, 4.15), new THREE.MeshBasicMaterial({ map: tx, fog: false })); f.position.set(0, 4.05, .12); g.add(f);
+    [[-.9, .8], [-.45, 1.05], [0, 1.4], [.45, 1.05], [.9, .8]].forEach(function (q) { W.bx(g, au, .4, q[1], .4, q[0], 6.6 + q[1] / 2, 0); }); W.bx(g, '#ff3b5c', .3, .3, .3, 0, 8.15, 0);
+    g.position.set(C - 7.5, W.BASE + 1, C - 7.5); g.rotation.y = Math.atan2(8, 15); g.visible = false; scene.add(g); gold = { g: g, cv: cv, tx: tx, t: 0 };
+  }
+  function drawGold() {
+    if (!gold) return; gold.g.visible = !!(Mi.seat() && bd); if (!gold.g.visible) return; var x = gold.cv.getContext('2d'), F = '"Segoe UI","Segoe UI Emoji",system-ui,sans-serif', bg = x.createLinearGradient(0, 0, 0, 640); bg.addColorStop(0, '#4a1f8f'); bg.addColorStop(1, '#1e0c4a'); x.fillStyle = bg; x.fillRect(0, 0, 1024, 640);
+    x.fillStyle = 'rgba(255,214,60,.13)'; for (var i = 0; i < 12; i++) { x.beginPath(); x.moveTo(512, 90); x.arc(512, 90, 900, i * Math.PI / 6, i * Math.PI / 6 + .26); x.fill(); }
+    var au = x.createLinearGradient(0, 30, 0, 140); au.addColorStop(0, '#fff6b8'); au.addColorStop(.5, '#ffd021'); au.addColorStop(1, '#ff9d00'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 104px ' + F; x.fillStyle = '#7a3a00'; x.fillText('BẢNG VÀNG', 512, 92); x.fillStyle = au; x.fillText('BẢNG VÀNG', 512, 85);
+    ['d', 'w', 'm'].forEach(function (k, i) {
+      var y = 240 + i * 148, c = champs(bd, k), t = KIND[k]; x.fillStyle = 'rgba(255,208,60,.2)'; x.fillRect(40, y - 62, 944, 126); x.strokeStyle = '#ffd021'; x.lineWidth = 5; x.strokeRect(40, y - 62, 944, 126);
+      x.textAlign = 'left'; x.font = '70px ' + F; x.fillStyle = '#fff'; x.fillText(t[3], 58, y + 4); x.font = '900 42px ' + F; x.fillStyle = '#ffe89a'; x.fillText(t[1], 158, y - 18); x.font = '700 29px ' + F; x.fillStyle = '#d9c8ff'; x.fillText(t[2], 158, y + 28);
+      var n = c.length ? c.slice(0, 2).map(function (e) { return e.a + ' ' + e.n; }).join(', ') : 'Đang chờ chủ nhân', fs = 66; do { x.font = '900 ' + fs + 'px ' + F; fs -= 3; } while (fs > 24 && x.measureText(n).width > 570); x.textAlign = 'right'; x.fillStyle = c.length ? '#ffffff' : '#a792d8'; x.fillText(n, 962, y + 2);
+    }); gold.tx.needsUpdate = true;
+  }
+  function stepGold(t, dt) { if (!gold || !gold.g.visible) return; gold.t -= dt; if (gold.t < 0) { gold.t = .35; var a = Math.random() * 7 - 3.5, r = gold.g.rotation.y; burst(gold.g.position.x + Math.cos(r) * a, W.BASE + 2 + Math.random() * 7, gold.g.position.z - Math.sin(r) * a + .5, 2, ['#fff6b8', '#ffd021', '#ffffff'], .8, .13, 1.1, -.5); } }
+  // once per title won: a small ceremony when the champion starts playing
+  function honour() {
+    if (!Mi.seat() || !Mi.me('n')) return; Mi.board().then(function (l) {
+      bd = l; drawGold(); var got = ['m', 'w', 'd'].filter(function (k) { return champs(l, k).some(function (e) { return e.mine; }); }), seen = read('daoTriThuc.vinh') || {}, fresh = got.filter(function (k) { return seen[k] !== Mi.span(k, 1)[0]; });
+      if (!fresh.length || state !== 'play') return; setTimeout(function () { if (state === 'play') cheerFor(fresh, seen); }, 7600);
+    }, function () { });
+  }
+  function cheerFor(fresh, seen) {
+    fresh.forEach(function (k) { seen[k] = Mi.span(k, 1)[0]; }); try { localStorage.setItem('daoTriThuc.vinh', JSON.stringify(seen)); } catch (e) { }
+      toast('<span style="font-size:1.5em">' + fresh.map(function (k) { return KIND[k][3]; }).join('') + ' Vinh danh ' + who() + '!</span><br>' + fresh.map(function (k) { return KIND[k][1] + ' (' + KIND[k][2] + ')'; }).join(' · '), 7000); Sound.fx('gem'); bot.cheer = 6;
+      for (var i = 0; i < 6; i++) setTimeout(function () { burst(P.p.x + (Math.random() - .5) * 12, P.p.y + 6, P.p.z - 5 + (Math.random() - .5) * 8, 45, CONF, 8, .2, 1.8, 6); Sound.fx('firework'); }, 300 + i * 400);
   }
   Mi.hooks.status = cloud; Mi.hooks.flush = save;
   Mi.hooks.allow = function (m) { return !sess || Mi.pack(m, KEY).ep === (S.ep || 0); };
@@ -515,7 +575,7 @@
   }
   function play() { if (!PICK.chosen && !S.score && !gemCount()) picker('play'); else if (S.guide) begin(); else guide('start'); }
   function book(from) {
-    bookFrom = from; var h = '<h2>📒 Sổ tay của Bánh Mỳ</h2><p style="margin:-6px 0 10px;font-weight:800">📚 ' + pickName() + '</p><div class="zl">' + ACT.map(function (z) { var o = S.zones[z.id], d = zoneTotal(z) - zoneLeft(z); return '<div>' + z.icon + ' ' + z.name + ' ' + '⭐'.repeat(o.stars) + '<br><small>' + z.subject + ' · đã xong ' + d + '/' + zoneTotal(z) + ' câu</small><div class="m"><i style="width:' + d / zoneTotal(z) * 100 + '%;background:' + z.color + '"></i></div></div>'; }).join('') + '</div>';
+    bookFrom = from; var h = '<h2>📒 Sổ tay của ' + who() + '</h2><p style="margin:-6px 0 10px;font-weight:800">📚 ' + pickName() + '</p><div class="zl">' + ACT.map(function (z) { var o = S.zones[z.id], d = zoneTotal(z) - zoneLeft(z); return '<div>' + z.icon + ' ' + z.name + ' ' + '⭐'.repeat(o.stars) + '<br><small>' + z.subject + ' · đã xong ' + d + '/' + zoneTotal(z) + ' câu</small><div class="m"><i style="width:' + d / zoneTotal(z) * 100 + '%;background:' + z.color + '"></i></div></div>'; }).join('') + '</div>';
     var w = Object.keys(S.stat).filter(function (i) { return QS[i] && S.stat[i].w; }).sort(function (a, b) { return S.stat[b].w - S.stat[a].w; });
     h += '<p style="margin-top:14px;font-weight:800">⭐ Kỷ lục: ' + S.best + ' điểm · 👑 Phá đảo: ' + S.wins + ' lần</p><h2 style="font-size:23px;margin:14px 0 0">🔁 Câu cần ôn lại (' + w.length + ')</h2>' + (w.length ? w.map(function (i) { var q = QS[i]; return '<details><summary>' + q.zone.icon + ' ' + q.q + ' <small>(sai ' + S.stat[i].w + ' lần)</small></summary>✅ ' + (q.type === 'seq' ? q.steps.map(function (s) { return s[0].replace(/[:…]\s*$/, '') + ' → <b>' + q.opts[s[1]][0] + '</b>'; }).join('<br>') : q.opts.filter(function (o) { return o[1]; }).map(function (o) { return o[0]; }).join(' · ')) + '<br>💡 ' + q.ex + '</details>'; }).join('') : '<p style="margin-top:8px">Chưa có câu nào sai. Tuyệt vời!</p>');
     menu(h + '<div class="row"><button class="btn" data-a="back">Đóng</button><button class="btn b3" data-a="reset">🗑️ Chơi lại từ đầu</button></div>');
@@ -523,7 +583,7 @@
   $('menu').onclick = function (e) {
     var b = e.target.closest('button'), a = b && b.dataset.a; if (!a) return;
     if (a === 'go') resume(); else if (a === 'home') { if (mode === 'boss') leaveBoss(); else if (state === 'play') goHome(); else { endSession(); goHome(); } resume(); } else if (a === 'book') book('pause'); else if (a === 'guide') guide('pause'); else if (a === 'pick') picker('pause'); else if (a === 'cal') calendar(bookFrom); else if (a === 'calp') { calM--; calendar(); } else if (a === 'caln') { calM++; calendar(); } else if (a === 'gift') { Mi.toggle(b.dataset.g); calendar(); }
-    else if (a === 'sync') Mi.sync(); else if (a === 'code') codeBox(); else if (a === 'codeok') { enterCode(); } else if (a === 'leave') { $('cerr').textContent = 'Đang lưu rồi thoát…'; Mi.leave().then(function (ok) { if (!ok && $('cerr')) $('cerr').textContent = 'Chưa lưu được lên mạng nên chưa thoát. Con kiểm tra mạng rồi thử lại nhé!'; }); } else if (a === 'calpause') calendar('pause'); else if (a === 'set') setPick(PACKS[b.dataset.p], b.dataset.s); else if (a === 'start') { S.guide = 1; save(); show($('menu'), false); begin(); } else if (a === 'back') { if (bookFrom === 'pause') pauseMenu(); else show($('menu'), false); }
+    else if (a === 'sync') Mi.sync(); else if (a === 'code') codeBox(); else if (a === 'codeok') { enterCode(); } else if (a === 'mine') signedIn(); else if (a === 'notmine') Mi.setAside(); else if (a === 'nick') nickBox(); else if (a === 'nickok') nickOk(); else if (a === 'ani') { ani = b.dataset.g; [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); } else if (a === 'tab') { tab = b.dataset.g; drawRank(); } else if (a === 'rank') ranking('pause'); else if (a === 'leave') { $('cerr').textContent = 'Đang lưu rồi thoát…'; Mi.leave().then(function (ok) { if (!ok && $('cerr')) $('cerr').textContent = 'Chưa lưu được lên mạng nên chưa thoát. Con kiểm tra mạng rồi thử lại nhé!'; }); } else if (a === 'calpause') calendar('pause'); else if (a === 'set') setPick(PACKS[b.dataset.p], b.dataset.s); else if (a === 'start') { S.guide = 1; save(); show($('menu'), false); begin(); } else if (a === 'back') { if (bookFrom === 'pause') pauseMenu(); else show($('menu'), false); }
     else if (a === 'reset') { if (b.dataset.sure) { restart(); show($('menu'), false); paused = false; if (state !== 'title') { show($('win'), false); if (mode === 'boss') leaveBoss(); else { endSession(); goHome(); } lock(); } } else { b.dataset.sure = 1; b.textContent = 'Xoá điểm và ngọc, chắc chưa? Bấm lần nữa'; } }
   };
   function restart() { var k = S; S = fresh(); ACT.forEach(queue); S.ep = (k.ep || 0) + 1; S.xu = k.xu; S.stat = k.stat; S.best = k.best; S.wins = k.wins; S.opts = k.opts; S.guide = k.guide; combo = 0; coins.forEach(function (c) { c.on = true; }); save(); refreshWorld(); }
@@ -609,13 +669,13 @@
 
   function begin() {
     Sound.init(); show($('title'), false); show($('hud'), true); state = 'play'; goHome(); turnT = 2.5; zoneIn = 'plaza'; mood = 'plaza'; Sound.setMusic('plaza'); refreshWorld(); lock();
-    toast('🏝️ <b>Rồng Quên Bài đã đánh cắp ' + NG + ' viên ngọc tri thức!</b><br>Đi theo mũi tên tới cột sáng, đập đúng khối đáp án để lấy lại ngọc rồi đấu Rồng!', 9000); if (NG === 6) Sound.say('l_start');   // that clip says six lands
+    toast('🏝️ <b>Rồng Quên Bài đã đánh cắp ' + NG + ' viên ngọc tri thức!</b><br>Đi theo mũi tên tới cột sáng, đập đúng khối đáp án để lấy lại ngọc rồi đấu Rồng!', 9000); setTimeout(honour, 1500); if (NG === 6) Sound.say('l_start');   // that clip says six lands
   }
-  $('bPlay').onclick = play; $('bPick').onclick = $('now').onclick = function () { picker('title'); }; $('bPick2').onclick = function () { picker('win'); }; $('now').textContent = '📚 ' + pickName(); $('bGuide').onclick = function () { guide('title'); }; show($('bCode'), !!KHO && !Mi.code()); $('bCode').onclick = function () { bookFrom = 'title'; codeBox(); }; $('bCal').onclick = function () { calendar('title'); }; $('bBook').onclick = function () { book('title'); }; $('bBook2').onclick = function () { book('win'); };
+  $('bPlay').onclick = play; $('bPick').onclick = $('now').onclick = function () { picker('title'); }; $('bPick2').onclick = function () { picker('win'); }; $('now').textContent = '📚 ' + pickName(); $('bGuide').onclick = function () { guide('title'); }; buttons(); $('bRank').onclick = function () { bookFrom = 'title'; if (Mi.seat() && !Mi.me('n')) nickBox(); else ranking('title'); }; $('bCode').onclick = function () { bookFrom = 'title'; codeBox(); }; $('bCal').onclick = function () { calendar('title'); }; $('bBook').onclick = function () { book('title'); }; $('bBook2').onclick = function () { book('win'); };
   $('bAgain').onclick = function () { show($('win'), false); restart(); leaveBoss(); lock(); }; $('bStay').onclick = function () { show($('win'), false); leaveBoss(); lock(); };
 
   setTimeout(function () {
-    W.init(scene); mapBg = W.minimap(); buildHand(); decorate(); buildTrail(); buildDragon(); Sound.setMusic('title'); refreshWorld(); quality(low); goHome();
+    W.init(scene); mapBg = W.minimap(); buildHand(); decorate(); buildTrail(); buildGold(); buildDragon(); Sound.setMusic('title'); refreshWorld(); quality(low); goHome();
     Mi.sync(); $('bPlay').disabled = false; $('bPlay').textContent = S.score || gemCount() ? '▶️ Chơi tiếp' : '▶️ Bắt đầu phiêu lưu!'; requestAnimationFrame(frame);
     // hooks for the automated play-through in cong-cu/
     window.__t = { endSession: endSession, S: function () { return S; }, P: P, tick: tick, get: function () { return { state: state, mode: mode, cur: cur && { id: cur.q.id, type: cur.q.type, step: cur.step }, glide: !!glide, auto: auto, target: target(), combo: combo, boss: boss.hp, mood: mood, T: T }; }, boards: function () { return boards; }, choose: choose, next: next, keys: keys, begin: begin, W: W, setAuto: setAuto, navNow: function () { return nav; }, route: route, buildNav: function () { var t0 = performance.now(); buildNav(target()); return performance.now() - t0; }, noLock: function () { noLock = true; }, QS: QS, info: R.info };

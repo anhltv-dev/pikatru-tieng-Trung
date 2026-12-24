@@ -116,6 +116,14 @@ kbd{display:inline-block;background:#fff;color:#222a55;font:800 14px "Segoe UI",
 .mg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.mg b{font-size:13px;opacity:.7}.mg i{font-style:normal;font-weight:700;height:36px;line-height:34px;position:relative}.mg .d{background:rgba(255,255,255,.1);border-radius:9px;border:1px solid transparent}.mg .ok{background:rgba(255,200,80,.35);font-size:21px}.mg .now{border-color:#7ff0ff}.mg u{position:absolute;right:3px;bottom:-9px;font-size:10px;text-decoration:none;color:#ffe04a}
 .gf{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:11px;padding:5px 11px;margin-bottom:5px}.gf span{font-size:23px}.gf b{flex:1;line-height:1.2}.gf small{display:block;font-weight:600;opacity:.8}.gf.own{background:rgba(125,255,155,.17)}
 .cl{display:flex;gap:9px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-weight:700}#code{font:800 22px ui-monospace,Consolas,monospace;padding:12px;border-radius:12px;border:0;width:min(420px,100%);text-align:center;margin-top:12px;user-select:text;-webkit-user-select:text}#cerr{color:#ffb14a;font-weight:700;min-height:24px;margin-top:6px}
+.card.gold{background:radial-gradient(circle at 50% -10%,rgba(255,214,60,.5),transparent 55%),linear-gradient(#43208a,#1b0b45);border:5px solid #ffd021;box-shadow:0 0 0 3px #8a5200,0 0 60px rgba(255,200,40,.55),inset 0 0 40px rgba(255,200,40,.18)}.card.gold .row:last-child{background:#1b0b45}
+#rk{font-size:42px;letter-spacing:2px;background:linear-gradient(100deg,#ffb200 20%,#fff9d0 45%,#ffd021 55%,#ff9d00 80%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 2.6s linear infinite;filter:drop-shadow(0 3px 0 #7a3a00)}#rk i{font-style:normal;color:#fff}@keyframes shine{from{background-position:220% 0}to{background-position:0 0}}
+.hon{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:left}.hon div{background:linear-gradient(135deg,#ffe88a,#ffc21a 45%,#e08a00);color:#4a2300;border:2px solid #fff3b0;border-radius:13px;padding:8px 11px;display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center;box-shadow:0 4px 0 #8a5200}.hon span{font-size:28px}.hon b{line-height:1.15;font-weight:900}.hon small{display:block;font-weight:700;font-size:12px;opacity:.8}.hon em{flex:1 1 100%;font-style:normal;font-weight:900;font-size:19px;overflow-wrap:anywhere}
+.pod{display:flex;align-items:flex-end;justify-content:center;gap:10px;max-width:620px;margin:0 auto}.pod>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center}.pod u{text-decoration:none;font-size:34px;height:36px;line-height:36px;animation:bob 1s infinite}.pod span{font-size:50px;line-height:1.1}.pod b{font-weight:900;font-size:19px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pod div div{width:100%;border-radius:12px 12px 0 0;padding:6px 4px 9px;font-weight:900;font-size:17px;color:#4a2300;margin-top:4px;box-shadow:inset 0 5px 0 rgba(255,255,255,.45)}.pod strong{display:block;font-size:40px;line-height:1.05}.pod small{display:block;font-size:13px;font-weight:700}.pod .p1 div{background:linear-gradient(#ffe88a,#f7a800);padding-bottom:42px}.pod .p2 div{background:linear-gradient(#f4f7ff,#a9b4cc);padding-bottom:22px}.pod .p3 div{background:linear-gradient(#ffcf9e,#c8742e)}.pod .me b{color:#7ff0ff}.pod .me b:after{content:" (con)"}.pod .p1 span{font-size:62px;filter:drop-shadow(0 0 14px #ffd021)}.rk{margin-top:10px}
+.tabs{display:flex;gap:8px;justify-content:center;margin:12px 0 8px}.tabs button{background:rgba(255,255,255,.14);border-radius:11px;padding:8px 18px;font-weight:800}.tabs .on{background:#ffe36e;color:#4a2600}
+.rk div{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.09);border-radius:11px;padding:7px 14px;margin-bottom:5px;font-size:18px;font-weight:700;text-align:left}.rk div b:first-child{width:34px;text-align:center}.rk div span{flex:1}.rk .me{background:rgba(255,227,110,.25);outline:2px solid #ffe36e}.rk p{font-weight:700;padding:8px}.rk .nt{opacity:.75;font-size:14px}
+.ani{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-top:12px}.ani button{font-size:27px;width:50px;height:50px;border-radius:13px;background:rgba(255,255,255,.13);border:3px solid transparent}.ani .on{border-color:#ffe36e;background:rgba(255,227,110,.25)}
 details{text-align:left;background:rgba(255,255,255,.08);border-radius:12px;padding:9px 14px;margin-top:9px;font-size:16px;line-height:1.5}
 summary{font-weight:800;cursor:pointer}
 input[type=range]{width:150px;vertical-align:middle}
@@ -132,6 +140,8 @@ input[type=range]{width:150px;vertical-align:middle}
  #gems div{width:34px;height:34px;font-size:18px}#ask{width:min(640px,calc(calc(100*var(--vw)) - 250px));padding:6px 12px 8px}#ask .top{font-size:11px}#ask h2{font-size:16px}#ask .step{font-size:16px}#ask .tip{display:none}
  .asking #ask{width:calc(calc(100*var(--vw)) - 300px)}#toast{font-size:15px;padding:7px 14px}.pop{font-size:34px}
  #ex{padding:9px 16px;bottom:8px}#ex h3{font-size:20px}#ex .pic{font-size:22px;min-height:30px;margin:2px 0}#ex p{font-size:15px}#ex .ans{font-size:14px}#ex .src{font-size:11px;margin-top:2px}#ex .go{font-size:15px;margin-top:2px}
+ .card.gold{padding:7px 16px;border-width:4px;max-height:96%}.card.gold .row:last-child{margin:4px -16px -7px;padding:5px;bottom:-7px}.card.gold .btn{font-size:14px;padding:6px 16px}.card.gold .tabs{margin:7px 0 0}.card.gold .tabs button{padding:3px 14px;font-size:14px}.card.gold h2{margin-bottom:3px}.rk{margin-top:6px}
+ #rk{font-size:23px}.hon div{padding:4px 9px}.hon span{font-size:19px}.hon em{font-size:14px}.hon b{font-size:13px}.pod span{font-size:27px}.pod .p1 span{font-size:33px}.pod u{font-size:22px;height:22px;line-height:22px}.pod b{font-size:14px}.pod strong{font-size:24px}.pod div div{font-size:13px;padding:3px 3px 5px}.pod .p1 div{padding-bottom:20px}.pod .p2 div{padding-bottom:11px}.pod small{font-size:11px}.tabs{margin:7px 0 6px}.tabs button{padding:6px 14px}.rk div{font-size:15px;padding:4px 11px}.ani button{width:42px;height:42px;font-size:22px}.ani{margin-top:8px}
  #cc{right:114px;font-size:12px;padding:4px 8px}#news{font-size:14px;padding:4px 10px;margin-top:3px}.mg i{height:27px;line-height:25px;font-size:13px}.mg .ok{font-size:16px}.cr p,.gf{font-size:14px}.gf{padding:3px 9px}.gf span{font-size:18px}.cal{gap:14px}
  .scr{gap:9px;padding:10px;justify-content:safe center}.row{margin-top:6px;gap:9px}#title h1{font-size:clamp(34px,calc(7.5*var(--vw)),60px)}#title h2{font-size:17px}#now{font-size:14px;padding:4px 14px}#title .keys{font-size:13px;line-height:1.6;padding:6px 16px}#title .btn,#win .btn{font-size:16px;padding:9px 14px}
  #win h1{font-size:44px}#win .big{font-size:17px;padding:8px 20px;line-height:1.5}
@@ -165,7 +175,7 @@ input[type=range]{width:150px;vertical-align:middle}
   <h1>ĐẢO<br>TRI THỨC</h1>
   <h2>🍞 Bánh Mỳ và hành trình phá đảo 🐲</h2>
   <button class="panel" id="now"></button>
-  <div class="row"><button class="btn" id="bPlay" disabled>Đang dựng đảo…</button><button class="btn b2" id="bPick">📚 Chọn môn</button><button class="btn b2" id="bCal">📅 Chuyên cần</button><button class="btn b2 hide" id="bCode">🔑 Nhập mã số</button><button class="btn b2" id="bGuide">❓ Cách chơi</button><button class="btn b2" id="bBook">📒 Sổ tay</button></div>
+  <div class="row"><button class="btn" id="bPlay" disabled>Đang dựng đảo…</button><button class="btn b2" id="bPick">📚 Chọn môn</button><button class="btn b2" id="bCal">📅 Chuyên cần</button><button class="btn b2 hide" id="bCode">🔑 Nhập mã số</button><button class="btn b2 hide" id="bRank">🏆 Xếp hạng</button><button class="btn b2" id="bGuide">❓ Cách chơi</button><button class="btn b2" id="bBook">📒 Sổ tay</button></div>
   <div class="panel keys" id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> đi &nbsp; <kbd>Chuột</kbd> nhìn &nbsp; <kbd>Space</kbd> nhảy &nbsp; <kbd>Shift</kbd> chạy nhanh<br><kbd>Chuột trái</kbd> đập khối / chọn đáp án &nbsp; <kbd>Chuột phải</kbd> đặt khối &nbsp; <kbd>L</kbd> nghe lại &nbsp; <kbd>H</kbd> gợi ý &nbsp; <kbd>R</kbd> về giữa đảo</div>
 </div>
 <div id="win" class="scr hide" style="background:rgba(20,14,60,.55)">
@@ -178,10 +188,10 @@ input[type=range]{width:150px;vertical-align:middle}
 <script src="js/three.min.js"></script>
 <script src="js/packs.js?v=4"></script>
 <script src="js/questions.js?v=4"></script>
-<script src="js/khoa.js?v=5"></script>
-<script src="js/profile.js?v=5"></script>
+<script src="js/khoa.js?v=6"></script>
+<script src="js/profile.js?v=6"></script>
 <script src="js/audio.js?v=4"></script>
 <script src="js/world.js?v=4"></script>
-<script src="js/game.js?v=6"></script>
+<script src="js/game.js?v=7"></script>
 </body>
 </html>

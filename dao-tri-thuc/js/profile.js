@@ -35,9 +35,10 @@ var Mi = (function () {
     if (ea !== eb) { o.zones = copy(t.zones); o.boss = !!t.boss; o.sc = copy(t.sc); return o; }       // "play again" on one device restarts all
     o.zones = {}; keys(a.zones, b.zones).forEach(function (k) { o.zones[k] = mergeZone(a.zones[k], b.zones[k]); }); o.boss = !!(a.boss || b.boss); o.sc = newest(a.sc, b.sc); return o;
   }
+  // {date: {device: amount}}, amounts only grow
+  function mergeDays(a, b) { var o = {}; keys(a, b).forEach(function (d) { var x = (a || {})[d] || {}, y = (b || {})[d] || {}; o[d] = {}; keys(x, y).forEach(function (k) { o[d][k] = Math.max(num(x[k]), num(y[k])); }); }); return o; }
   function merge(a, b) {
-    var o = { v: 1, xu: newest(a.xu, b.xu), off: newest(a.off, b.off), days: {}, packs: {} };
-    keys(a.days, b.days).forEach(function (d) { var x = (a.days || {})[d] || {}, y = (b.days || {})[d] || {}; o.days[d] = {}; keys(x, y).forEach(function (k) { o.days[d][k] = Math.max(num(x[k]), num(y[k])); }); });
+    var o = { v: 1, xu: newest(a.xu, b.xu), off: newest(a.off, b.off), me: newest(a.me, b.me), days: mergeDays(a.days, b.days), pts: mergeDays(a.pts, b.pts), packs: {} };
     keys(a.packs, b.packs).forEach(function (k) { o.packs[k] = mergePack((a.packs || {})[k], (b.packs || {})[k]); });
     return o;
   }
@@ -52,6 +53,12 @@ var Mi = (function () {
     var d = today(), o = D.days[d] = D.days[d] || {}, was = dayN(d); o[dev] = num(o[dev]) + 1;
     if (was + 1 !== GOAL) return null; var n = stamps(); return { n: n, gift: GIFTS.filter(function (g) { return g.d === n; })[0] };
   }
+  function total(o) { return Object.keys(o || {}).reduce(function (a, k) { return a + num(o[k]); }, 0); }
+  function earn(n) { if (n > 0) { var d = today(), o = D.pts[d] = D.pts[d] || {}; o[dev] = num(o[dev]) + n; } }
+  // nickname and animal shown on the board
+  function me(k) { return D.me && D.me[k] ? D.me[k].v : ''; }
+  function setMe(nick, ani) { D.me = D.me || {}; [['n', cut(nick)], ['a', ani]].forEach(function (x) { if (me(x[0]) !== x[1]) D.me[x[0]] = { v: x[1], n: num((D.me[x[0]] || {}).n) + 1 }; }); store(); }
+  function cut(t) { return Array.from(String(t || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 12).join(''); }
   function owned(id) { var g = GIFTS.filter(function (k) { return k.id === id; })[0]; return stamps() >= g.d; }
   function isOff(id) { return !!(D.off[id] && D.off[id].v); }
   function toggle(id) { D.off[id] = { v: isOff(id) ? 0 : 1, n: num((D.off[id] || {}).n) + 1 }; store(); }
@@ -86,20 +93,58 @@ var Mi = (function () {
   // 8 digits unlock the long code kept encrypted in khoa.js; the long code itself also works. Resolves to true or false.
   function setCode(c) {
     c = clean(c);
-    return (/^\d{8}$/.test(c) ? unlock(c) : Promise.resolve(/^[a-z0-9]{16}$/.test(c) ? c : '')).then(function (k) { if (!k) return false; write(CODE, k); info = { state: '', at: 0 }; sync(); return true; });
+    return (/^\d{8}$/.test(c) ? unlock(c) : Promise.resolve(/^[a-z0-9]{16}$/.test(c) ? c : '')).then(function (k) { if (!k) return false; write(CODE, k); info = { state: '', at: 0 }; return group().then(function () { return true; }); });
   }
+  function b64(x) { return Uint8Array.from(atob(x), function (k) { return k.charCodeAt(0); }); }
+  // tries one key on every entry of a list; only the right entry decrypts
+  function openAny(key, list) { return list.reduce(function (p, e) { return p.then(function (r) { return r || crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(e.i) }, key, b64(e.c)).then(function (x) { return new TextDecoder().decode(x); }, function () { return ''; }); }); }, Promise.resolve('')); }
   function unlock(so) {
-    function b(x) { return Uint8Array.from(atob(x), function (k) { return k.charCodeAt(0); }); } var s = crypto.subtle;
-    return s.importKey('raw', new TextEncoder().encode(so), 'PBKDF2', false, ['deriveKey']).then(function (k) { return s.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b(KHOA.s), iterations: KHOA.n }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); })
-      .then(function (k) { return s.decrypt({ name: 'AES-GCM', iv: b(KHOA.i) }, k, b(KHOA.c)); }).then(function (r) { return new TextDecoder().decode(r); }, function () { return ''; });
+    var s = crypto.subtle;
+    return s.importKey('raw', new TextEncoder().encode(so), 'PBKDF2', false, ['deriveKey']).then(function (k) { return s.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(KHOA.s), iterations: KHOA.n }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); }).then(function (k) { return openAny(k, KHOA.so); });
+  }
+  // the long code opens the player's seat on the shared board: {p: seat, g: secret board name}
+  var seat = null;
+  function group() {
+    seat = null; if (!code() || !KHOA.ma) return Promise.resolve(null); var s = crypto.subtle;
+    return s.digest('SHA-256', new TextEncoder().encode(code())).then(function (h) { return s.importKey('raw', h, 'AES-GCM', false, ['decrypt']); }).then(function (k) { return openAny(k, KHOA.ma); }).then(function (t) { return seat = t ? JSON.parse(t) : null; }).catch(function () { return null; });
+  }
+
+  // ---------- leaderboard: every player publishes nickname, animal and points per day ----------
+  var sent = '';
+  function publish() {
+    if (!seat || !me('n')) return Promise.resolve(); var h = {}, days = Object.keys(D.pts).sort().slice(-65); days.forEach(function (d) { h[d] = total(D.pts[d]); });
+    var e = { n: me('n'), a: me('a') || '🐣', h: JSON.stringify(h), t: stamps() }, k = JSON.stringify(e); if (k === sent) return Promise.resolve();
+    return call({ method: 'PUT', body: JSON.stringify(Object.assign(e, { u: Date.now() })) }, 'bang/' + seat.g + '/' + seat.p).then(function () { sent = k; }, function () { });
+  }
+  function board() {
+    if (!seat) return Promise.reject(Error('seat'));
+    return publish().then(function () { return call({}, 'bang/' + seat.g); }).then(function (r) {
+      return Object.keys(r || {}).map(function (k) { var e = r[k] || {}, h = {}; try { h = JSON.parse(e.h) || {}; } catch (x) { } return { p: k, mine: k === seat.p, n: cut(e.n) || 'Bạn', a: cut(e.a).slice(0, 4), t: num(e.t), h: h }; });
+    });
+  }
+  function shift(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  // kind: d day, w week from Monday, m month; back = 0 running, 1 the one before
+  function span(kind, back) {
+    var t = new Date(); if (kind === 'd') { t = shift(t, -back); return [dstr(t), dstr(t)]; }
+    if (kind === 'w') { t = shift(t, -((t.getDay() + 6) % 7) - 7 * back); return [dstr(t), dstr(shift(t, 6))]; }
+    return [dstr(new Date(t.getFullYear(), t.getMonth() - back, 1)), dstr(new Date(t.getFullYear(), t.getMonth() - back + 1, 0))];
+  }
+  function rank(list, kind, back) {
+    var s = span(kind, back), r = list.map(function (e) { return Object.assign({}, e, { s: Object.keys(e.h).reduce(function (a, d) { return a + (d >= s[0] && d <= s[1] ? Math.max(0, num(e.h[d])) : 0); }, 0) }); }).sort(function (a, b) { return b.s - a.s; });
+    r.forEach(function (e, i) { e.r = i && r[i - 1].s === e.s ? r[i - 1].r : i + 1; }); return r;
   }
   // sign out of a borrowed computer: only wipes once everything is safely in the store
   function leave() {
-    return sync().then(function () { if (info.state !== 'ok') return false; clearTimeout(timer); Object.keys(localStorage).forEach(function (k) { if (k.indexOf('daoTriThuc.') === 0) localStorage.removeItem(k); }); location.reload(); return true; });
+    return sync().then(function () { if (info.state !== 'ok') return false; clearTimeout(timer); wipe(); var g = read(GUEST); if (g) { localStorage.removeItem(GUEST); Object.keys(g).forEach(function (k) { localStorage.setItem(k, g[k]); }); } location.reload(); return true; });
   }
-  function call(opt) {
+  // someone else already played here without a number: keep that aside, give it back after signing out
+  var GUEST = 'daoTriThuc.khach';
+  function wipe() { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('daoTriThuc.') === 0 && k !== GUEST) localStorage.removeItem(k); }); }
+  function played() { return Object.keys(D.days).length > 0 || Object.keys(D.packs).some(function (k) { return sum(D.packs[k].sc) > 0; }); }
+  function setAside() { var c = code(), o = {}; Object.keys(localStorage).forEach(function (k) { if (k.indexOf('daoTriThuc.') === 0 && k !== CODE && k !== GUEST) o[k] = localStorage.getItem(k); }); clearTimeout(timer); write(GUEST, o); wipe(); write(CODE, c); location.reload(); }
+  function call(opt, path) {
     var ab = new AbortController(), t = setTimeout(function () { ab.abort(); }, 12000);
-    return fetch(KHO.replace(/\/$/, '') + '/mi/' + code() + '.json', Object.assign({ signal: ab.signal, cache: 'no-store' }, opt)).then(function (r) {
+    return fetch(KHO.replace(/\/$/, '') + '/' + (path || 'mi/' + code()) + '.json', Object.assign({ signal: ab.signal, cache: 'no-store' }, opt)).then(function (r) {
       if (r.status === 401 || r.status === 403) throw Error('code'); if (!r.ok) throw Error('http'); return r.json(); }).finally(function () { clearTimeout(t); });
   }
   function sync() {
@@ -110,7 +155,7 @@ var Mi = (function () {
       if (hooks.flush) hooks.flush(); clearTimeout(timer);
       var m = far ? merge(D, far) : D;
       if (far && hooks.allow && !hooks.allow(m)) { again = true; throw Error('busy'); }       // a restart arrived mid-question: wait
-      D = m; write(STORE, D); if (hooks.apply) hooks.apply();
+      D = m; write(STORE, D); if (hooks.apply) hooks.apply(); publish();
       var out = JSON.stringify(D); if (far && same(D, far)) return; return call({ method: 'PUT', body: JSON.stringify({ v: out, t: Date.now() }), keepalive: out.length < 50000 });
     }).then(function () { info = { state: 'ok', at: Date.now() }; }, function (e) { info.state = e.message === 'code' ? 'code' : 'off'; if (e.message !== 'code') { clearTimeout(timer); timer = setTimeout(sync, 60000); } })
       .then(function () { running = false; tell(); if (again) { again = false; clearTimeout(timer); timer = setTimeout(sync, 5000); } });
@@ -127,19 +172,20 @@ var Mi = (function () {
   function start() {
     try { dev = localStorage.getItem('daoTriThuc.may'); } catch (e) { }
     if (!dev) { dev = 'm' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); write('daoTriThuc.may', dev); }
-    D = read(STORE); if (D && D.days && D.packs) { D = merge(D, { xu: {}, off: {}, days: {}, packs: {} }); }
+    D = read(STORE); if (D && D.days && D.packs) { D = merge(D, {}); }
     else {       // first run of this version: take over the scores already on this device
-      D = { v: 1, xu: {}, off: {}, days: {}, packs: {} };
+      D = { v: 1, xu: {}, off: {}, me: {}, days: {}, pts: {}, packs: {} };
       PACKS.forEach(function (p) { [''].concat(p.subjects.map(function (s) { return s.name; })).forEach(function (s) {
         var k = saveKey(p, s), o = read(k); if (!o || !o.zones) return; var c = { ep: 0, zones: old(o.zones), boss: !!o.boss, best: num(o.best), stat: o.stat || {}, sc: {}, wins: {} };
         bump(c.sc, num(o.score)); bump(c.wins, num(o.wins)); bump(D.xu, num(o.xu)); D.packs[k] = c; }); });
       write(STORE, D);
     }
     var m = /[#&]ma=([^&]+)/.exec(location.hash); if (m) { write(CODE, clean(decodeURIComponent(m[1]))); history.replaceState(null, '', location.pathname + location.search); }
+    group();
     addEventListener('online', sync); document.addEventListener('visibilitychange', function () { if (document.hidden || Date.now() - info.at > 20000) sync(); });
   }
   if (typeof window !== 'undefined') start();
-  return { GOAL: GOAL, hooks: hooks, view: view, open: open, put: put, fill: fill, pack: function (m, k) { return m.packs[k]; }, sync: sync, code: code, setCode: setCode, leave: leave, info: function () { return info; },
+  return { GOAL: GOAL, hooks: hooks, view: view, open: open, put: put, fill: fill, pack: function (m, k) { return m.packs[k]; }, sync: sync, code: code, setCode: setCode, leave: leave, played: played, setAside: setAside, earn: earn, me: me, setMe: setMe, cut: cut, seat: function () { return seat; }, group: group, board: board, rank: rank, span: span, info: function () { return info; },
     today: today, dstr: dstr, dayN: dayN, stamps: stamps, answered: answered, owned: owned, has: function (id) { return owned(id) && !isOff(id); }, toggle: toggle, merge: merge };
 })();
 if (typeof module !== 'undefined') module.exports = Mi;
