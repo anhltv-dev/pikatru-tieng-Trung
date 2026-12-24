@@ -79,6 +79,9 @@ kbd{display:inline-block;background:#fff;color:#222a55;font:800 14px "Segoe UI",
 
 /* touch */
 .tb{position:absolute;pointer-events:auto;width:74px;height:74px;border-radius:50%;background:rgba(20,26,60,.5);border:3px solid rgba(255,255,255,.6);font-size:30px;display:grid;place-items:center}
+#bGo{position:absolute;right:26px;bottom:90px;pointer-events:auto;width:66px;height:66px;border-radius:50%;background:#ffb82e;border:3px solid #fff;font-size:32px;box-shadow:0 4px 0 #c47a00;z-index:1}#bGo.on{background:#ff6b6b;box-shadow:0 4px 0 #a82a2a}
+.asking #bGo{display:none}@media(pointer:coarse){#bGo{right:104px;bottom:124px;width:62px;height:62px}}
+#mark.off b{font-size:64px;animation:side .7s infinite}#mark.off span{font-size:19px}@keyframes side{50%{transform:scale(1.2)}}
 #stick{position:absolute;left:28px;bottom:84px;width:130px;height:130px;border-radius:50%;background:rgba(20,26,60,.35);border:3px solid rgba(255,255,255,.5)}
 #stick div{position:absolute;left:35px;top:35px;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.75)}
 #corner{position:absolute;left:14px;bottom:14px;display:flex;gap:8px}
@@ -155,6 +158,7 @@ input[type=range]{width:150px;vertical-align:middle}
   <div id="ask" class="panel hide"><div class="top"><span id="aSrc"></span><span id="aNo"></span></div><h2 id="aQ"></h2><div class="step" id="aStep"></div><div class="tip" id="aTip"></div></div>
   <div id="ex" class="panel hide"><h3></h3><div class="pic"></div><div class="ans"></div><p></p><div class="src"></div><div id="news" class="hide"></div><div class="go"></div></div>
   <div id="toast" class="panel"></div>
+  <button id="bGo" title="Dẫn đường (G)">🧭</button>
   <div id="touch" class="hide"><div id="stick"><div></div></div><button class="tb" id="tJump" style="right:26px;bottom:90px">⬆️</button><button class="tb" id="tPlace" style="right:112px;bottom:52px;width:60px;height:60px">🧱</button></div>
 </div>
 <div id="title" class="scr">
@@ -178,6 +182,6 @@ input[type=range]{width:150px;vertical-align:middle}
 <script src="js/profile.js?v=5"></script>
 <script src="js/audio.js?v=4"></script>
 <script src="js/world.js?v=4"></script>
-<script src="js/game.js?v=5"></script>
+<script src="js/game.js?v=6"></script>
 </body>
 </html>

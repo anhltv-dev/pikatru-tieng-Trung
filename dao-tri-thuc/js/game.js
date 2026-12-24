@@ -71,7 +71,9 @@
   }
   function move(dt) {
     var f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - mv.y, s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + mv.x, l = Math.hypot(f, s);
-    if (l > 1) { f /= l; s /= l; }
+    if (l > .1) { if (auto) setAuto(false); turnT = 0; } if (l > 1) { f /= l; s /= l; }
+    var go = auto && lead(dt); if (go) { var gs = Math.sin(P.yaw), gc = Math.cos(P.yaw); f = (-gs * go.x - gc * go.z) * .9; s = (gc * go.x - gs * go.z) * .9; l = .9; }
+    else if (turnT > 0) { turnT -= dt; var tt = target(); if (tt) turnTo(aim(tt), Math.min(1, dt * 4)); }
     var p = P.p, wet = p.y + .5 < W.WL + .8, sp = (keys.ShiftLeft || keys.ShiftRight || (TOUCH && l > .92) ? 8.6 : 6) * (wet ? .65 : 1), sn = Math.sin(P.yaw), cs = Math.cos(P.yaw), k = Math.min(1, dt * (P.ground ? 14 : 7));
     P.v.x += ((-sn * f + cs * s) * sp - P.v.x) * k; P.v.z += ((-cs * f - sn * s) * sp - P.v.z) * k;
     if (wet && !P.wet) Sound.fx('splash'); P.wet = wet;
@@ -90,7 +92,70 @@
     if (p.y < 1) goHome();
     var v = Math.hypot(P.v.x, P.v.z); if (P.ground && v > 1) { var b0 = Math.floor(P.bob / Math.PI); P.bob += dt * v * 1.35; if (Math.floor(P.bob / Math.PI) !== b0) Sound.fx('step'); }
   }
-  function goHome() { P.p.set(C + .5, W.BASE + 1.01, C + 7.5); P.v.set(0, 0, 0); P.yaw = 0; P.pitch = 0; }
+  // ---------- way finding: distance field from the goal over walkable ground ----------
+  var nav = null, auto = false, turnT = 0, stuck = { t: 0, x: 0, z: 0, n: 0 }, trail, edit0 = W.edit; W.edit = function () { nav = null; return edit0.apply(W, arguments); };
+  function foot(x, z, h) {       // floor level next to a cell of level h: at most one step up or three down on the way to the goal
+    for (var k = 0; k < 5; k++) { var y = h + [0, -1, 1, 2, 3][k]; if (y > W.WL + 1 && W.solid(x, y - 1, z) && !W.solid(x, y, z) && !W.solid(x, y + 1, z) && (y >= h || !W.solid(x, y + 2, z))) return y; } return 0;
+  }
+  function buildNav(t) {
+    var n = W.W, d = new Uint16Array(n * n).fill(65535), h = new Uint8Array(n * n), gx = Math.floor(t.x), gz = Math.floor(t.z), B = [], c = 0, left = 1;
+    if (t.i < 0) gz += 3; h[gz * n + gx] = foot(gx, gz, W.BASE + 1) || W.BASE + 1; d[gz * n + gx] = 0; B[0] = [gz * n + gx];
+    for (; left; c++) {
+      var L = B[c]; if (!L) continue; B[c] = null;
+      for (var q = 0; q < L.length; q++) {
+        var i = L[q]; left--; if (d[i] !== c) continue; var x = i % n, z = (i - x) / n, near = [];
+        for (var k = 0; k < 8; k++) {
+          var dx = [1, -1, 0, 0, 1, 1, -1, -1][k], dz = [0, 0, 1, -1, 1, -1, 1, -1][k], X = x + dx, Z = z + dz; if (X < 1 || Z < 1 || X >= n - 1 || Z >= n - 1) continue;
+          var y = foot(X, Z, h[i]); near[k] = y; if (!y || (k > 3 && (near[dx > 0 ? 0 : 1] !== h[i] || near[dz > 0 ? 2 : 3] !== h[i] || y !== h[i]))) continue;
+          if (y > h[i]) { for (var u = h[i] + 2, low = false; u < y + 2; u++) if (W.solid(x, u, z)) low = true; if (low) continue; }      // head would hit a branch on the way down
+          var j = Z * n + X, v = c + (k > 3 ? 7 : 5) + (y !== h[i] ? 9 : 0); if (v < d[j]) { d[j] = v; h[j] = y; (B[v] = B[v] || []).push(j); left++; }
+        }
+      }
+    }
+    return nav = { key: t.x + ',' + t.z, d: d, h: h, n: n };
+  }
+  // next cells from the player towards the goal; empty when no way on foot is known (up a tree, in the sea)
+  function route(t, len) {
+    if (!nav || nav.key !== t.x + ',' + t.z) buildNav(t); var n = nav.n, x = Math.floor(P.p.x), z = Math.floor(P.p.z), out = [], best = 65535, i = -1, r, a, b;
+    for (r = 0; r < 4 && i < 0; r++) for (a = -r; a <= r; a++) for (b = -r; b <= r; b++) { var j = (z + b) * n + x + a; if (nav.d[j] < best && Math.abs(nav.h[j] - P.p.y) < 4) { best = nav.d[j]; i = j; } }
+    while (i >= 0 && out.length < len) {
+      out.push({ x: i % n + .5, z: Math.floor(i / n) + .5, y: nav.h[i] }); if (!nav.d[i]) break; var m = nav.d[i], g = -1;
+      for (a = -1; a <= 1; a++) for (b = -1; b <= 1; b++) { var k = i + b * n + a; if (nav.d[k] < m && (!a || !b || (nav.d[i + a] < 65535 && nav.d[i + b * n] < 65535 && nav.h[i + a] === nav.h[i] && nav.h[i + b * n] === nav.h[i]))) { m = nav.d[k]; g = k; } } i = g;
+    }
+    return out;
+  }
+  function clearTo(c) {
+    var dx = c.x - P.p.x, dz = c.z - P.p.z, l = Math.hypot(dx, dz), s = Math.ceil(l / .4), last = 0;
+    for (var i = 0; i <= s; i++) for (var e = -1; e <= 1; e += 2) { var x = P.p.x + dx * i / s - dz / l * .4 * e, z = P.p.z + dz * i / s + dx / l * .4 * e, j = Math.floor(z) * nav.n + Math.floor(x); if (nav.d[j] === 65535 || (last && Math.abs(nav.h[j] - last) > 1)) return false; last = nav.h[j]; }
+    return true;
+  }
+  function aim(t) {              // point to walk to right now: the farthest visible cell of the route
+    if (Math.hypot(t.x - P.p.x, t.z - P.p.z) < 3.6) return t; var r = route(t, 9); if (!r.length) return t; for (var i = r.length - 1; i > 1; i--) if (clearTo(r[i])) return r[i]; return r[Math.min(1, r.length - 1)];
+  }
+  function turnTo(a, k) { var y = Math.atan2(-(a.x - P.p.x), -(a.z - P.p.z)); P.yaw += Math.atan2(Math.sin(y - P.yaw), Math.cos(y - P.yaw)) * k; P.pitch += (-.04 - P.pitch) * k; }
+  function setAuto(on) {
+    if (on && (state !== 'play' || mode === 'boss' || !target())) on = false; auto = on; stuck = { t: 0, x: P.p.x, z: P.p.z, n: 0 }; $('bGo').classList.toggle('on', on); $('bGo').textContent = on ? '✋' : '🧭';
+    if (on) toast('🧭 Rô-bốt dẫn đường đây! Muốn tự đi thì kéo ' + (TOUCH ? 'vòng tròn bên trái.' : 'phím W A S D.'), 2600);
+  }
+  // walking direction for this frame while the robot leads
+  function lead(dt) {
+    var t = target(); if (!t || mode === 'boss') { setAuto(false); return null; } var a = aim(t); turnTo(a, Math.min(1, dt * 3.2)); stuck.t += dt;
+    if (stuck.t > .8) { if (Math.hypot(P.p.x - stuck.x, P.p.z - stuck.z) < .8) { stuck.n++; nav = null; if (P.ground) { P.v.y = 8.8; P.ground = false; } if (stuck.n > 5) { setAuto(false); fade(function () { if (state === 'play' && mode !== 'boss') { goHome(); setAuto(true); toast('🤖 Chỗ đó khó đi quá, Rô-bốt đưa con ra đường lớn nhé!'); } }); return null; } } else stuck.n = 0; stuck.t = 0; stuck.x = P.p.x; stuck.z = P.p.z; }
+    var x = a.x - P.p.x, z = a.z - P.p.z, l = Math.hypot(x, z) || 1; return { x: x / l, z: z / l };
+  }
+  function buildTrail() {
+    var s = new THREE.Shape(); [[0, .62], [.55, 0], [.55, -.4], [0, .2], [-.55, -.4], [-.55, 0]].forEach(function (p, i) { if (i) s.lineTo(p[0], p[1]); else s.moveTo(p[0], p[1]); });
+    var g = new THREE.ShapeGeometry(s); g.rotateX(-Math.PI / 2); trail = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ color: '#ffd21e', transparent: true, opacity: .92, side: THREE.DoubleSide, depthWrite: false, fog: false }), 8); trail.frustumCulled = false; trail.r = []; trail.t = 0; scene.add(trail);
+  }
+  function stepTrail(t, dt) {
+    var g = state === 'play' && mode !== 'boss' && target(); trail.visible = !!g; if (!g) return; trail.t -= dt; if (trail.t < 0) { trail.t = .15; trail.r = route(g, 22); trail.material.color.set(g.i < 0 ? '#ff9df0' : '#ffd21e'); }
+    var r = trail.r; for (var i = 0; i < 8; i++) {
+      var f = 2 + i * 2.4 + t * 2.2 % 2.4, a = Math.floor(f), p = r[a], q = r[a + 1], s = p && q ? Math.min(1, (f - 1.6) * .8) * Math.min(1, (20 - f) * .4) : 0;
+      if (s > 0) { var o = r[Math.max(0, a - 1)], e = r[Math.min(r.length - 1, a + 2)], k = f - a; E0.set(0, Math.atan2(-(e.x - o.x), -(e.z - o.z)), 0); Q0.setFromEuler(E0); M4.compose(new V3(p.x + (q.x - p.x) * k, Math.max(p.y, q.y) + .07, p.z + (q.z - p.z) * k), Q0, new V3(s, s, s)); } else M4.makeScale(0, 0, 0);
+      trail.setMatrixAt(i, M4);
+    } trail.instanceMatrix.needsUpdate = true;
+  }
+  function goHome() { turnT = 0; P.p.set(C + .5, W.BASE + 1.01, C + 7.5); P.v.set(0, 0, 0); P.yaw = 0; P.pitch = 0; }
 
   // ---------- hand ----------
   var arm = new THREE.Group(), pick = new THREE.Group(), headMat; hand.add(arm);
@@ -174,6 +239,7 @@
     portal.visible = gemCount() === NG; tier(); hud();
   }
   function ambient(t, dt) {
+    stepTrail(t, dt);
     bot.visible = state !== 'title';
     dog.visible = state !== 'title' && mode !== 'boss' && Mi.has('pet');
     if (dog.visible) {
@@ -221,16 +287,21 @@
     if (!b && gemCount() === NG) b = { i: -1, x: C + .5, z: C - 5.5, y: W.BASE + 5 }; return b;
   }
   var mapBg, mg = $('map').getContext('2d'), tv = new V3();
+  // angle from where the player looks to the goal; positive = left
+  function aimYaw(t) { var y = Math.atan2(-(t.x - P.p.x), -(t.z - P.p.z)) - P.yaw; return Math.atan2(Math.sin(y), Math.cos(y)); }
   function markers() {
     var t = target(), m = $('mark'), on = state === 'play' && mode !== 'boss' && t; show(m, on);
     if (on) {
+      var w0 = aimYaw(t), off = Math.abs(w0) > .75; m.classList.toggle('off', off);
       tv.set(t.x, t.y, t.z); var d = Math.hypot(t.x - P.p.x, t.z - P.p.z); tv.project(cam); var back = tv.z > 1, x = back ? -tv.x : tv.x, y = back ? -1 : tv.y; if (back) x = x > 0 ? 1 : -1;
       x = Math.max(-.86, Math.min(.86, x)); y = Math.max(-.55, Math.min(.72, y)); m.style.transform = 'translate(' + ((x + 1) / 2 * VW) + 'px,' + ((1 - y) / 2 * VH - 50) + 'px) translateX(-50%)';
-      m.firstChild.textContent = back || Math.abs(tv.x) > .86 ? (x > 0 ? '▶' : '◀') : '▼'; m.lastChild.textContent = Math.round(d) + ' m'; m.style.color = t.i < 0 ? '#ff9df0' : ZONES[t.i].color;
+      if (off) { x = w0 > 0 ? -.28 : .28; m.style.transform = 'translate(' + ((x + 1) / 2 * VW) + 'px,' + VH * .3 + 'px) translateX(-50%)'; m.firstChild.textContent = w0 > 0 ? '⬅' : '➡'; m.lastChild.textContent = w0 > 0 ? 'Quay trái' : 'Quay phải'; m.style.color = '#ffe04a'; }
+      else { m.firstChild.textContent = back || Math.abs(tv.x) > .86 ? (x > 0 ? '▶' : '◀') : '▼'; m.lastChild.textContent = Math.round(d) + ' m'; m.style.color = t.i < 0 ? '#ff9df0' : ZONES[t.i].color; }
     }
     var k = 150 / 116, ox = 46; mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, 150, 150); mg.imageSmoothingEnabled = false; k = 150 / (W.W - 24); ox = 12;
     mg.drawImage(mapBg, ox, ox, W.W - 24, W.W - 24, 0, 0, 150, 150); mg.font = '16px "Segoe UI Emoji",sans-serif'; mg.textAlign = 'center'; mg.textBaseline = 'middle';
     W.zones.forEach(function (o, i) { if (!ZONES[i].off) mg.fillText(S.zones[o.id].done ? '💎' : ZONES[i].icon, (o.x - ox) * k, (o.z - ox) * k); });
+    if (t && mode !== 'boss') { mg.beginPath(); mg.moveTo((P.p.x - ox) * k, (P.p.z - ox) * k); mg.lineTo((t.x - ox) * k, (t.z - ox) * k); mg.setLineDash([7, 5]); mg.lineWidth = 4; mg.strokeStyle = '#fff200'; mg.stroke(); mg.setLineDash([]); mg.beginPath(); mg.arc((t.x - ox) * k, (t.z - ox) * k, 9 + Math.sin(T * 5) * 3, 0, 7); mg.stroke(); }
     mg.translate((P.p.x - ox) * k, (P.p.z - ox) * k); mg.rotate(-P.yaw); mg.beginPath(); mg.moveTo(0, -9); mg.lineTo(6, 7); mg.lineTo(0, 3); mg.lineTo(-6, 7); mg.closePath(); mg.fillStyle = '#fff'; mg.strokeStyle = '#d01c1c'; mg.lineWidth = 3; mg.stroke(); mg.fill();
   }
 
@@ -308,7 +379,7 @@
     if (ok) Sound.say('praise' + i, q.id + '_e'); else Sound.say(q.id + '_e');
   }
   function next() { if (state !== 'explain' || !cur || !cur.ready) return; Sound.stopVoice(); show($('ex'), false); clearBoards(); cur = null; sess.next(); }
-  function endSession() { document.body.classList.remove('asking'); state = 'play'; cur = null; sess = null; glide = null; clearBoards(); show($('ask'), false); show($('ex'), false); W.labels.forEach(function (l) { l.visible = true; }); refreshWorld(); save(); }
+  function endSession() { document.body.classList.remove('asking'); state = 'play'; cur = null; sess = null; glide = null; clearBoards(); show($('ask'), false); show($('ex'), false); W.labels.forEach(function (l) { l.visible = true; }); refreshWorld(); save(); turnT = 1.6; }
   function hint() {
     if (state !== 'ask' || cur.lock) return; if (S.xu < 10) return toast('💡 Gợi ý cần 10 xu. Nhặt thêm xu vàng trên đảo nhé!'); var q = cur.q, bad = q.type === 'seq' ? null : rand(boards.filter(function (b) { return b.on && !q.opts[b.oi][1]; }));
     if (q.type === 'seq') { var b = boards.filter(function (b) { return b.oi === q.steps[cur.step][1]; })[0]; b.shake = .8; drawBoard(b, 'read'); setTimeout(function () { if (b.on) drawBoard(b); }, 1500); } else if (bad) { bad.on = false; drawBoard(bad, 'off'); } else return toast('Các khối còn lại đều đúng rồi, đập thôi!');
@@ -316,6 +387,7 @@
   }
 
   function startZone(i) {
+    setAuto(false);
     var z = ZONES[i], o = S.zones[z.id], wz = W.zones[i], s = wz.stations[Math.min(o.st, 2)], n = 0, last = o.st >= 2, size = Math.max(1, Math.ceil(zoneTotal(z) / 3));
     var spot = { x: s.x + .5, y: W.BASE + 1.01, z: s.z + .5, yaw: Math.atan2(-(wz.x - s.x), -(wz.z - s.z)) }; stationObj.all[i].g.visible = false;
     sess = {
@@ -357,6 +429,7 @@
   }
   function bossBar() { $('bossbar').querySelector('.bar div').style.width = Math.max(0, boss.hp) / boss.max * 100 + '%'; }
   function startBoss() {
+    setAuto(false);
     state = 'cut'; Sound.fx('portal'); fade(function () {
       var A = W.ARENA, all = shuffle(Object.keys(QS)); all.sort(function (a, b) { function w(i) { var s = S.stat[i]; return s ? s.w - s.r * .3 : 0; } return w(b) - w(a); });
       // half weak spots, half random, every zone represented where possible
@@ -385,9 +458,9 @@
   }
   function guide(from) {
     bookFrom = from; function r(i, t) { return '<div><b class="gi">' + i + '</b><span>' + t + '</span></div>'; }
-    var ctl = TOUCH ? r('🕹️', '<b>Đi:</b> kéo vòng tròn bên trái') + r('👆', '<b>Nhìn quanh:</b> vuốt ở nửa màn hình bên phải') + r('⬆️', '<b>Nhảy:</b> nút mũi tên lên') + r('⛏️', '<b>Đập khối, chọn đáp án:</b> chạm vào khối') + r('🧱', '<b>Đặt khối:</b> nút viên gạch') + r('📱', 'Cầm <b>ngang</b> điện thoại và bật tiếng')
-      : r('🚶', '<b>Đi:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &nbsp;<b>Chạy:</b> giữ <kbd>Shift</kbd>') + r('👀', '<b>Nhìn quanh:</b> di chuột') + r('⬆️', '<b>Nhảy:</b> <kbd>Space</kbd>') + r('⛏️', '<b>Đập khối, chọn đáp án:</b> chuột trái, hoặc phím <kbd>1</kbd>–<kbd>6</kbd>') + r('🧱', '<b>Đặt khối:</b> chuột phải') + r('🏝️', '<b>Về giữa đảo:</b> <kbd>R</kbd> &nbsp;<b>Tạm nghỉ:</b> <kbd>Esc</kbd>');
-    menu('<h2>❓ Cách chơi</h2><div class="gd"><h3>🎯 Nhiệm vụ phá đảo</h3>' + r('1', 'Đi theo <b>mũi tên</b> tới <b>cột sáng</b> có viên pha lê.') + r('2', 'Nghe câu hỏi và các đáp án, rồi <b>đập đúng khối đáp án</b>.') + r('3', 'Xong 3 trạm của một vùng thì nhận <b>1 viên ngọc</b>.') + r('4', 'Đủ <b>' + NG + ' viên ngọc</b>, vào cổng ở giữa đảo để đấu <b>Rồng Quên Bài</b>!')
+    var ctl = TOUCH ? r('🕹️', '<b>Đi:</b> kéo vòng tròn bên trái') + r('👆', '<b>Nhìn quanh:</b> vuốt ở nửa màn hình bên phải') + r('🧭', '<b>Lạc đường?</b> Chạm nút la bàn, Rô-bốt dẫn đi tới nơi') + r('⬆️', '<b>Nhảy:</b> nút mũi tên lên') + r('⛏️', '<b>Đập khối, chọn đáp án:</b> chạm vào khối') + r('🧱', '<b>Đặt khối:</b> nút viên gạch') + r('📱', 'Cầm <b>ngang</b> điện thoại và bật tiếng')
+      : r('🚶', '<b>Đi:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &nbsp;<b>Chạy:</b> giữ <kbd>Shift</kbd>') + r('👀', '<b>Nhìn quanh:</b> di chuột') + r('🧭', '<b>Lạc đường?</b> bấm <kbd>G</kbd>, Rô-bốt dẫn đi tới nơi') + r('⬆️', '<b>Nhảy:</b> <kbd>Space</kbd>') + r('⛏️', '<b>Đập khối, chọn đáp án:</b> chuột trái, hoặc phím <kbd>1</kbd>–<kbd>6</kbd>') + r('🧱', '<b>Đặt khối:</b> chuột phải') + r('🏝️', '<b>Về giữa đảo:</b> <kbd>R</kbd> &nbsp;<b>Tạm nghỉ:</b> <kbd>Esc</kbd>');
+    menu('<h2>❓ Cách chơi</h2><div class="gd"><h3>🎯 Nhiệm vụ phá đảo</h3>' + r('1', 'Đi theo <b>mũi tên vàng trên đất</b> tới <b>cột sáng</b> có viên pha lê.') + r('2', 'Nghe câu hỏi và các đáp án, rồi <b>đập đúng khối đáp án</b>.') + r('3', 'Xong 3 trạm của một vùng thì nhận <b>1 viên ngọc</b>.') + r('4', 'Đủ <b>' + NG + ' viên ngọc</b>, vào cổng ở giữa đảo để đấu <b>Rồng Quên Bài</b>!')
       + '<h3>🎮 Điều khiển</h3>' + ctl + '<h3>⭐ Điểm và trợ giúp</h3>' + r('✅', 'Đúng ngay lần đầu: <b>+100 điểm</b>, đúng liên tiếp được thưởng thêm.') + r('💪', 'Sai: trừ 10 điểm, đọc gợi ý rồi thử lại. Câu đó sẽ gặp lại sau.') + r('💡', 'Bí quá? Dùng <b>10 xu vàng</b> để xin gợi ý' + (TOUCH ? ' (nút 💡).' : ' (phím <kbd>H</kbd>).')) + r('🔊', 'Nghe đọc lại câu hỏi' + (TOUCH ? ': nút 🔊.' : ': phím <kbd>L</kbd>.'))
       + '</div><div class="row"><button class="btn" data-a="' + (from === 'start' ? 'start' : 'back') + '">' + (from === 'start' ? '▶️ Con hiểu rồi, chơi thôi!' : 'Đóng') + '</button></div>'); $('menu').firstChild.scrollTop = 0;
   }
@@ -462,7 +535,7 @@
   function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
   function locked() { return document.pointerLockElement === cv; }
   document.addEventListener('pointerlockchange', function () { if (!locked() && !noLock && !paused && (state === 'play' || state === 'ask' || state === 'explain')) pauseMenu(); });
-  function look(dx, dy, k) { P.yaw -= dx * k; P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch - dy * k)); if (cur && state === 'ask' && !glide) { var d = Math.atan2(Math.sin(P.yaw - cur.spot.yaw), Math.cos(P.yaw - cur.spot.yaw)); P.yaw = cur.spot.yaw + Math.max(-1, Math.min(1, d)); P.pitch = Math.max(-.7, Math.min(.7, P.pitch)); } }
+  function look(dx, dy, k) { if (auto) return; turnT = 0; P.yaw -= dx * k; P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch - dy * k)); if (cur && state === 'ask' && !glide) { var d = Math.atan2(Math.sin(P.yaw - cur.spot.yaw), Math.cos(P.yaw - cur.spot.yaw)); P.yaw = cur.spot.yaw + Math.max(-1, Math.min(1, d)); P.pitch = Math.max(-.7, Math.min(.7, P.pitch)); } }
   var ray = new THREE.Raycaster(), nd = new THREE.Vector2();
   function boardAt(x, y) { nd.set(x, y); ray.setFromCamera(nd, cam); var h = ray.intersectObjects(boards.filter(function (b) { return b.on; }).map(function (b) { return b.m; })); return h.length ? h[0].object.userData.b : null; }
   function act(x, y) {     // x,y in clip space
@@ -490,15 +563,15 @@
     if (e.target.tagName === 'INPUT' && e.target.id === 'code') return;
     if (e.code === 'Space' || e.code.indexOf('Arrow') === 0) e.preventDefault(); if (e.repeat) return; if (paused || state === 'title' || state === 'win') return; keys[e.code] = true;
     if (e.code === 'Space' || e.code === 'Enter') next(); var m = /^(Digit|Numpad)([1-6])$/.exec(e.code); if (m && state === 'ask' && boards[m[2] - 1]) choose(boards[m[2] - 1]);
-    if (e.code === 'KeyL') replay(); if (e.code === 'KeyH') hint(); if (e.code === 'KeyR' && state === 'play') goHome(); if (e.code === 'KeyP' || e.code === 'Tab') { e.preventDefault(); if (locked()) unlock(); else pauseMenu(); }
+    if (e.code === 'KeyL') replay(); if (e.code === 'KeyH') hint(); if (e.code === 'KeyR' && state === 'play') { setAuto(false); goHome(); turnT = 1.6; } if (e.code === 'KeyG' && state === 'play') setAuto(!auto); if (e.code === 'KeyP' || e.code === 'Tab') { e.preventDefault(); if (locked()) unlock(); else pauseMenu(); }
   });
   addEventListener('keyup', function (e) { keys[e.code] = false; }); addEventListener('blur', function () { keys = {}; mv.x = mv.y = 0; });
   function replay() { if (state === 'ask') readAloud(); else if (state === 'explain') Sound.say(cur.q.id + '_e'); }
-  $('bMenu').onclick = function () { if (locked()) unlock(); else pauseMenu(); }; $('bRep').onclick = replay; $('bHint').onclick = hint;
+  $('bMenu').onclick = function () { if (locked()) unlock(); else pauseMenu(); }; $('bRep').onclick = replay; $('bHint').onclick = hint; $('bGo').onclick = function () { if (state === 'play') setAuto(!auto); };
   if (TOUCH) {
-    var tc = {}, st = $('stick'); $('keys').innerHTML = 'Kéo <b>vòng tròn bên trái</b> để đi · Vuốt <b>bên phải</b> để nhìn · Chạm khối để đập<br>Cầm ngang điện thoại để chơi nhé!';
+    var tc = {}, st = $('stick'); $('keys').innerHTML = 'Kéo <b>vòng tròn bên trái</b> để đi · Vuốt <b>bên phải</b> để nhìn · Chạm khối để đập<br>Lạc đường thì chạm 🧭 · Cầm ngang điện thoại để chơi nhé!';
     cv.addEventListener('touchstart', function (e) { e.preventDefault(); [].forEach.call(e.changedTouches, function (t) { var q = pt(t); tc[t.identifier] = { x: q.x, y: q.y, sx: q.x, sy: q.y, m: 0, mv: state === 'play' && q.x < VW * .4 && q.y > VH * .35 }; }); }, { passive: false });
-    cv.addEventListener('touchmove', function (e) { e.preventDefault(); [].forEach.call(e.changedTouches, function (t) { var q = pt(t); var o = tc[t.identifier]; if (!o) return; o.m += Math.abs(q.x - o.x) + Math.abs(q.y - o.y); if (o.mv) { var dx = (q.x - o.sx) / 50, dy = (q.y - o.sy) / 50, l = Math.max(1, Math.hypot(dx, dy)); mv.x = dx / l; mv.y = dy / l; st.firstChild.style.transform = 'translate(' + mv.x * 38 + 'px,' + mv.y * 38 + 'px)'; } else look(q.x - o.x, q.y - o.y, .006); o.x = q.x; o.y = q.y; }); }, { passive: false });
+    cv.addEventListener('touchmove', function (e) { e.preventDefault(); [].forEach.call(e.changedTouches, function (t) { var q = pt(t); var o = tc[t.identifier]; if (!o) return; o.m += Math.abs(q.x - o.x) + Math.abs(q.y - o.y); if (auto && o.m > 25) setAuto(false); if (o.mv) { var dx = (q.x - o.sx) / 50, dy = (q.y - o.sy) / 50, l = Math.max(1, Math.hypot(dx, dy)); mv.x = dx / l; mv.y = dy / l; st.firstChild.style.transform = 'translate(' + mv.x * 38 + 'px,' + mv.y * 38 + 'px)'; } else look(q.x - o.x, q.y - o.y, .006); o.x = q.x; o.y = q.y; }); }, { passive: false });
     ['touchend', 'touchcancel'].forEach(function (n) { cv.addEventListener(n, function (e) { [].forEach.call(e.changedTouches, function (t) { var q = pt(t); var o = tc[t.identifier]; delete tc[t.identifier]; if (!o) return; if (o.mv) { mv.x = mv.y = 0; st.firstChild.style.transform = ''; } if (o.m < 12 && n === 'touchend') act(q.x / VW * 2 - 1, 1 - q.y / VH * 2); }); }); });
     $('tJump').addEventListener('touchstart', function (e) { e.preventDefault(); keys.Space = true; }); $('tJump').addEventListener('touchend', function () { keys.Space = false; }); $('tPlace').addEventListener('touchstart', function (e) { e.preventDefault(); place(0, 0); }); show($('touch'), true);
   }
@@ -535,16 +608,16 @@
   }
 
   function begin() {
-    Sound.init(); show($('title'), false); show($('hud'), true); state = 'play'; goHome(); zoneIn = 'plaza'; mood = 'plaza'; Sound.setMusic('plaza'); refreshWorld(); lock();
+    Sound.init(); show($('title'), false); show($('hud'), true); state = 'play'; goHome(); turnT = 2.5; zoneIn = 'plaza'; mood = 'plaza'; Sound.setMusic('plaza'); refreshWorld(); lock();
     toast('🏝️ <b>Rồng Quên Bài đã đánh cắp ' + NG + ' viên ngọc tri thức!</b><br>Đi theo mũi tên tới cột sáng, đập đúng khối đáp án để lấy lại ngọc rồi đấu Rồng!', 9000); if (NG === 6) Sound.say('l_start');   // that clip says six lands
   }
   $('bPlay').onclick = play; $('bPick').onclick = $('now').onclick = function () { picker('title'); }; $('bPick2').onclick = function () { picker('win'); }; $('now').textContent = '📚 ' + pickName(); $('bGuide').onclick = function () { guide('title'); }; show($('bCode'), !!KHO && !Mi.code()); $('bCode').onclick = function () { bookFrom = 'title'; codeBox(); }; $('bCal').onclick = function () { calendar('title'); }; $('bBook').onclick = function () { book('title'); }; $('bBook2').onclick = function () { book('win'); };
   $('bAgain').onclick = function () { show($('win'), false); restart(); leaveBoss(); lock(); }; $('bStay').onclick = function () { show($('win'), false); leaveBoss(); lock(); };
 
   setTimeout(function () {
-    W.init(scene); mapBg = W.minimap(); buildHand(); decorate(); buildDragon(); Sound.setMusic('title'); refreshWorld(); quality(low); goHome();
+    W.init(scene); mapBg = W.minimap(); buildHand(); decorate(); buildTrail(); buildDragon(); Sound.setMusic('title'); refreshWorld(); quality(low); goHome();
     Mi.sync(); $('bPlay').disabled = false; $('bPlay').textContent = S.score || gemCount() ? '▶️ Chơi tiếp' : '▶️ Bắt đầu phiêu lưu!'; requestAnimationFrame(frame);
     // hooks for the automated play-through in cong-cu/
-    window.__t = { S: function () { return S; }, P: P, tick: tick, get: function () { return { state: state, mode: mode, cur: cur && { id: cur.q.id, type: cur.q.type, step: cur.step }, glide: !!glide, combo: combo, boss: boss.hp, mood: mood, T: T }; }, boards: function () { return boards; }, choose: choose, next: next, keys: keys, begin: begin, W: W, noLock: function () { noLock = true; }, QS: QS, info: R.info };
+    window.__t = { endSession: endSession, S: function () { return S; }, P: P, tick: tick, get: function () { return { state: state, mode: mode, cur: cur && { id: cur.q.id, type: cur.q.type, step: cur.step }, glide: !!glide, auto: auto, target: target(), combo: combo, boss: boss.hp, mood: mood, T: T }; }, boards: function () { return boards; }, choose: choose, next: next, keys: keys, begin: begin, W: W, setAuto: setAuto, navNow: function () { return nav; }, route: route, buildNav: function () { var t0 = performance.now(); buildNav(target()); return performance.now() - t0; }, noLock: function () { noLock = true; }, QS: QS, info: R.info };
   }, 60);
 })();
