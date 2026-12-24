@@ -149,7 +149,7 @@ var Sound = (function () {
       if (!list.length) { voiceEl = null; duck(false); return; }
       var it = list.shift();
       if (typeof it !== 'string') { it.on(); if (!it.clip) return next(); it = it.clip; }
-      var a = player = player || new Audio(), moved = false; a.src = 'audio/' + it + '.mp3';
+      var a = player = player || new Audio(), moved = false; a.src = 'audio/' + (/^(praise\d+|cheer\d+|l_\w+|chu[A-F])$/.test(it) ? '' : PICK.pack.id + '/') + it + '.mp3';
       function go() { if (!moved && tk === voiceToken) { moved = true; next(); } }
       voiceEl = a; a.volume = opts.voice; a.onended = go; a.onerror = go;
       var p = a.play(); if (p) p.catch(function () { if (tk === voiceToken) go(); });

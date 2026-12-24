@@ -99,6 +99,20 @@ kbd{display:inline-block;background:#fff;color:#222a55;font:800 14px "Segoe UI",
 .zl div{background:rgba(255,255,255,.1);border-radius:12px;padding:9px 13px;font-weight:700}
 .zl .m{height:9px;padding:0;background:rgba(0,0,0,.4);border-radius:5px;margin-top:6px;overflow:hidden}
 .zl .m i{display:block;height:100%}
+#now{padding:7px 20px;font-weight:800;font-size:18px;color:#ffe89a}
+.dot{text-align:left;color:#7ff0ff;font-size:20px;margin:12px 0 7px}
+.pk{position:relative;text-align:left;background:rgba(255,255,255,.12);border:3px solid transparent;border-radius:14px;padding:12px 15px;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+.pk:active{transform:translateY(4px);box-shadow:none}.pk.on{border-color:#ffe36e;background:rgba(255,227,110,.16)}
+.pk b{font-size:21px;font-weight:900}.pk small{display:block;font-size:15px;font-weight:700;margin-top:4px;opacity:.9}
+.pk em{position:absolute;right:10px;top:12px;font:800 12px "Segoe UI",system-ui,sans-serif;background:#ffe36e;color:#4a2600;border-radius:8px;padding:3px 8px}
+.zl .m i{background:#7dff9b}.zl .pk .m{display:block}
+#cc{position:absolute;right:178px;top:14px;padding:5px 12px;font-weight:800;font-size:16px}.asking #cc{right:14px}
+#news{background:#ffe36e;color:#4a2600;font-weight:900;font-size:18px;border-radius:10px;padding:6px 12px;margin-top:8px}
+.cal{display:flex;gap:20px;text-align:left}.cal>div{flex:1;min-width:0}.cr p{font-weight:600;margin-bottom:6px}.cr .nt{opacity:.8;font-size:14px;margin-top:6px}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.card .mh button,.gf button,.cl button{background:rgba(255,255,255,.18);border-radius:9px;padding:6px 12px;font-weight:800}.mh button:disabled{opacity:.25}
+.mg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}.mg b{font-size:13px;opacity:.7}.mg i{font-style:normal;font-weight:700;height:36px;line-height:34px;position:relative}.mg .d{background:rgba(255,255,255,.1);border-radius:9px;border:1px solid transparent}.mg .ok{background:rgba(255,200,80,.35);font-size:21px}.mg .now{border-color:#7ff0ff}.mg u{position:absolute;right:3px;bottom:-9px;font-size:10px;text-decoration:none;color:#ffe04a}
+.gf{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);border-radius:11px;padding:5px 11px;margin-bottom:5px}.gf span{font-size:23px}.gf b{flex:1;line-height:1.2}.gf small{display:block;font-weight:600;opacity:.8}.gf.own{background:rgba(125,255,155,.17)}
+.cl{display:flex;gap:9px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px;font-weight:700}#code{font:800 22px ui-monospace,Consolas,monospace;padding:12px;border-radius:12px;border:0;width:min(420px,100%);text-align:center;margin-top:12px;user-select:text;-webkit-user-select:text}#cerr{color:#ffb14a;font-weight:700;min-height:24px;margin-top:6px}
 details{text-align:left;background:rgba(255,255,255,.08);border-radius:12px;padding:9px 14px;margin-top:9px;font-size:16px;line-height:1.5}
 summary{font-weight:800;cursor:pointer}
 input[type=range]{width:150px;vertical-align:middle}
@@ -115,7 +129,11 @@ input[type=range]{width:150px;vertical-align:middle}
  #gems div{width:34px;height:34px;font-size:18px}#ask{width:min(640px,calc(calc(100*var(--vw)) - 250px));padding:6px 12px 8px}#ask .top{font-size:11px}#ask h2{font-size:16px}#ask .step{font-size:16px}#ask .tip{display:none}
  .asking #ask{width:calc(calc(100*var(--vw)) - 300px)}#toast{font-size:15px;padding:7px 14px}.pop{font-size:34px}
  #ex{padding:9px 16px;bottom:8px}#ex h3{font-size:20px}#ex .pic{font-size:22px;min-height:30px;margin:2px 0}#ex p{font-size:15px}#ex .ans{font-size:14px}#ex .src{font-size:11px;margin-top:2px}#ex .go{font-size:15px;margin-top:2px}
- #title .keys{font-size:13px;line-height:1.9}.btn{font-size:18px;padding:10px 22px}#corner{bottom:auto;top:92px}#corner button{width:36px;height:36px;font-size:16px}#bossbar{bottom:56px;font-size:14px}
+ #cc{right:114px;font-size:12px;padding:4px 8px}#news{font-size:14px;padding:4px 10px;margin-top:3px}.mg i{height:27px;line-height:25px;font-size:13px}.mg .ok{font-size:16px}.cr p,.gf{font-size:14px}.gf{padding:3px 9px}.gf span{font-size:18px}.cal{gap:14px}
+ .scr{gap:9px;padding:10px;justify-content:safe center}.row{margin-top:6px;gap:9px}#title h1{font-size:clamp(34px,calc(7.5*var(--vw)),60px)}#title h2{font-size:17px}#now{font-size:14px;padding:4px 14px}#title .keys{font-size:13px;line-height:1.6;padding:6px 16px}#title .btn,#win .btn{font-size:16px;padding:9px 14px}
+ #win h1{font-size:44px}#win .big{font-size:17px;padding:8px 20px;line-height:1.5}
+ .card h2{font-size:24px;margin-bottom:6px}.dot{font-size:16px;margin:6px 0 5px}.zl{grid-template-columns:repeat(auto-fit,minmax(172px,1fr))}.pk{padding:8px 11px}.pk b{font-size:17px}.pk small{font-size:12px}.pk em{top:8px;right:8px;font-size:0;padding:1px 6px}.pk em:before{content:"✓";font-size:13px}
+.btn{font-size:18px;padding:10px 22px}#corner{bottom:auto;top:92px}#corner button{width:36px;height:36px;font-size:16px}#bossbar{bottom:56px;font-size:14px}
 }
 </style>
 </head>
@@ -125,6 +143,7 @@ input[type=range]{width:150px;vertical-align:middle}
 <div id="hud" class="hide">
   <div id="flash"></div>
   <div id="score" class="panel"><span>⭐ <span id="sc">0</span></span><small>🟡 <span id="xu">0</span> xu</small></div>
+  <div id="cc" class="panel"></div>
   <div id="combo"></div>
   <canvas id="map" width="150" height="150"></canvas>
   <div id="quest" class="panel"></div>
@@ -134,27 +153,31 @@ input[type=range]{width:150px;vertical-align:middle}
   <div id="gems" class="panel"></div>
   <div id="corner"><button id="bMenu" title="Tạm dừng">⏸️</button><button id="bRep" title="Nghe lại">🔊</button><button id="bHint" title="Gợi ý: 10 xu">💡</button></div>
   <div id="ask" class="panel hide"><div class="top"><span id="aSrc"></span><span id="aNo"></span></div><h2 id="aQ"></h2><div class="step" id="aStep"></div><div class="tip" id="aTip"></div></div>
-  <div id="ex" class="panel hide"><h3></h3><div class="pic"></div><div class="ans"></div><p></p><div class="src"></div><div class="go"></div></div>
+  <div id="ex" class="panel hide"><h3></h3><div class="pic"></div><div class="ans"></div><p></p><div class="src"></div><div id="news" class="hide"></div><div class="go"></div></div>
   <div id="toast" class="panel"></div>
   <div id="touch" class="hide"><div id="stick"><div></div></div><button class="tb" id="tJump" style="right:26px;bottom:90px">⬆️</button><button class="tb" id="tPlace" style="right:112px;bottom:52px;width:60px;height:60px">🧱</button></div>
 </div>
 <div id="title" class="scr">
   <h1>ĐẢO<br>TRI THỨC</h1>
   <h2>🍞 Bánh Mỳ và hành trình phá đảo 🐲</h2>
-  <div class="row"><button class="btn" id="bPlay" disabled>Đang dựng đảo…</button><button class="btn b2" id="bGuide">❓ Cách chơi</button><button class="btn b2" id="bBook">📒 Sổ tay</button></div>
+  <button class="panel" id="now"></button>
+  <div class="row"><button class="btn" id="bPlay" disabled>Đang dựng đảo…</button><button class="btn b2" id="bPick">📚 Chọn môn</button><button class="btn b2" id="bCal">📅 Chuyên cần</button><button class="btn b2 hide" id="bCode">🔑 Nhập mã số</button><button class="btn b2" id="bGuide">❓ Cách chơi</button><button class="btn b2" id="bBook">📒 Sổ tay</button></div>
   <div class="panel keys" id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> đi &nbsp; <kbd>Chuột</kbd> nhìn &nbsp; <kbd>Space</kbd> nhảy &nbsp; <kbd>Shift</kbd> chạy nhanh<br><kbd>Chuột trái</kbd> đập khối / chọn đáp án &nbsp; <kbd>Chuột phải</kbd> đặt khối &nbsp; <kbd>L</kbd> nghe lại &nbsp; <kbd>H</kbd> gợi ý &nbsp; <kbd>R</kbd> về giữa đảo</div>
 </div>
 <div id="win" class="scr hide" style="background:rgba(20,14,60,.55)">
   <h1>PHÁ ĐẢO!</h1><div class="panel big"></div>
-  <div class="row"><button class="btn" id="bAgain">🔁 Phá đảo lần nữa</button><button class="btn b2" id="bStay">🏝️ Dạo chơi trên đảo</button><button class="btn b3" id="bBook2">📒 Sổ tay</button></div>
+  <div class="row"><button class="btn" id="bAgain">🔁 Phá đảo lần nữa</button><button class="btn b2" id="bStay">🏝️ Dạo chơi trên đảo</button><button class="btn b2" id="bPick2">📚 Môn khác</button><button class="btn b3" id="bBook2">📒 Sổ tay</button></div>
 </div>
 <div id="menu" class="scr hide"><div class="panel card"></div></div>
 <div id="fade"></div>
 </div>
 <script src="js/three.min.js"></script>
-<script src="js/questions.js?v=2"></script>
-<script src="js/audio.js?v=2"></script>
-<script src="js/world.js?v=2"></script>
-<script src="js/game.js?v=2"></script>
+<script src="js/packs.js?v=4"></script>
+<script src="js/questions.js?v=4"></script>
+<script src="js/khoa.js?v=5"></script>
+<script src="js/profile.js?v=5"></script>
+<script src="js/audio.js?v=4"></script>
+<script src="js/world.js?v=4"></script>
+<script src="js/game.js?v=5"></script>
 </body>
 </html>
