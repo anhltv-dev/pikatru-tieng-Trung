@@ -11,6 +11,9 @@
 <style>
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#6ec6ff;font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+/* phone held upright (or rotation lock on): game.js turns the whole game sideways */
+:root{--vw:1vw;--vh:1vh}
+#root.rot{position:fixed;left:100%;top:0;transform-origin:0 0;transform:rotate(90deg);overflow:hidden}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hide{display:none!important}
 .panel{background:rgba(22,26,58,.86);border:3px solid rgba(255,255,255,.22);border-radius:18px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
@@ -40,20 +43,20 @@ kbd{display:inline-block;background:#fff;color:#222a55;font:800 14px "Segoe UI",
 #mark{position:absolute;left:0;top:0;text-align:center;font-weight:900;font-size:16px;text-shadow:0 2px 4px #000,0 0 3px #000}
 #mark b{display:block;font-size:36px;line-height:1;animation:bob 1s infinite}
 @keyframes bob{50%{transform:translateY(-8px)}}
-#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);padding:12px 26px;font-size:22px;font-weight:800;text-align:center;max-width:min(720px,88vw);opacity:0;transition:opacity .25s}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);padding:12px 26px;font-size:22px;font-weight:800;text-align:center;max-width:min(720px,calc(88*var(--vw)));opacity:0;transition:opacity .25s}
 #toast.on{opacity:1}
 #flash{position:absolute;inset:0;opacity:0;transition:opacity .4s}
 .pop{position:absolute;left:50%;top:44%;font-weight:900;font-size:54px;text-shadow:0 4px 0 rgba(0,0,0,.45);animation:pop 1.2s forwards;white-space:nowrap}
 @keyframes pop{0%{transform:translate(-50%,0) scale(.3)}20%{transform:translate(-50%,-20px) scale(1.2)}70%{opacity:1}100%{transform:translate(-50%,-130px) scale(1);opacity:0}}
 
 /* question */
-#ask{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(860px,calc(100vw - 380px));padding:12px 22px 14px;text-align:center;border-color:#ffe36e}
+#ask{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:min(860px,calc(calc(100*var(--vw)) - 380px));padding:12px 22px 14px;text-align:center;border-color:#ffe36e}
 #ask .top{display:flex;justify-content:space-between;font-weight:800;font-size:15px;color:#bfe9ff}
 #ask h2{font-size:clamp(19px,2.5vw,30px);line-height:1.25;margin:4px 0 0;font-weight:900}
-#ask .step{font-size:clamp(17px,2vw,25px);font-weight:900;color:#ffe04a;margin-top:5px}
+#ask .step{font-size:clamp(17px,calc(2*var(--vw)),25px);font-weight:900;color:#ffe04a;margin-top:5px}
 #ask .tip{font-size:14px;opacity:.85;margin-top:5px;font-weight:600}
 /* explanation */
-#ex{position:absolute;left:50%;bottom:5vh;width:min(840px,94vw);padding:18px 26px;text-align:center;border-color:#7dff9b;transform:translateX(-50%);animation:up .35s}
+#ex{position:absolute;left:50%;bottom:calc(5*var(--vh));width:min(840px,calc(94*var(--vw)));padding:18px 26px;text-align:center;border-color:#7dff9b;transform:translateX(-50%);animation:up .35s}
 @keyframes up{from{transform:translate(-50%,60px);opacity:0}}
 #ex h3{font-size:30px;color:#8dffa6;font-weight:900}
 #ex .pic{font-size:34px;min-height:52px;margin:8px 0;font-weight:900}
@@ -64,15 +67,15 @@ kbd{display:inline-block;background:#fff;color:#222a55;font:800 14px "Segoe UI",
 #ex .src{font-size:14px;opacity:.75;margin-top:8px}
 #ex .go{margin-top:8px;font-weight:900;font-size:19px;color:#ffe04a;opacity:0;transition:opacity .3s}
 #ex .go.on{opacity:1}
-#bossbar{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(560px,70vw);text-align:center;font-weight:900;font-size:19px;text-shadow:0 2px 3px #000}
+#bossbar{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);width:min(560px,calc(70*var(--vw)));text-align:center;font-weight:900;font-size:19px;text-shadow:0 2px 3px #000}
 #bossbar .bar{height:22px;border-radius:11px;background:rgba(0,0,0,.5);border:3px solid #fff;overflow:hidden;margin-top:4px}
 #bossbar .bar div{height:100%;background:linear-gradient(#ff8b5c,#e2233f);transition:width .5s}
 
 /* while answering: clear the screen around the answer blocks */
 .asking #gems,.asking #quest,.asking #map,.asking #touch{display:none}
-.asking #ask{width:min(980px,calc(100vw - 420px))}
+.asking #ask{width:min(980px,calc(calc(100*var(--vw)) - 420px))}
 .asking #toast{top:auto;bottom:12px}
-.asking #bossbar{bottom:14px;width:min(360px,34vw);left:auto;right:16px;transform:none}
+.asking #bossbar{bottom:14px;width:min(360px,calc(34*var(--vw)));left:auto;right:16px;transform:none}
 
 /* touch */
 .tb{position:absolute;pointer-events:auto;width:74px;height:74px;border-radius:50%;background:rgba(20,26,60,.5);border:3px solid rgba(255,255,255,.6);font-size:30px;display:grid;place-items:center}
@@ -84,12 +87,12 @@ kbd{display:inline-block;background:#fff;color:#222a55;font:800 14px "Segoe UI",
 /* full screens */
 .scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:20px;overflow:auto;touch-action:auto}
 #title{background:linear-gradient(rgba(20,40,110,.15),rgba(10,20,70,.55))}
-#title h1{font-size:clamp(44px,9vw,108px);font-weight:900;line-height:.95;color:#ffe04a;text-shadow:0 5px 0 #d06a00,0 10px 0 #8a3d00,0 16px 24px rgba(0,0,0,.5)}
-#title h2{font-size:clamp(20px,3vw,34px);font-weight:900;text-shadow:0 3px 0 #163a7a}
+#title h1{font-size:clamp(44px,calc(9*var(--vw)),108px);font-weight:900;line-height:.95;color:#ffe04a;text-shadow:0 5px 0 #d06a00,0 10px 0 #8a3d00,0 16px 24px rgba(0,0,0,.5)}
+#title h2{font-size:clamp(20px,calc(3*var(--vw)),34px);font-weight:900;text-shadow:0 3px 0 #163a7a}
 #title .keys{padding:12px 22px;font-weight:700;font-size:16px;line-height:2.1;max-width:900px}
 #menu{background:rgba(10,16,50,.72);z-index:5}
 .card .row:last-child{position:sticky;bottom:-22px;margin:10px -28px -22px;padding:10px;background:#161a3a}
-.card{padding:22px 28px;width:min(900px,96vw);max-height:92vh;overflow:auto}
+.card{padding:22px 28px;width:min(900px,calc(96*var(--vw)));max-height:calc(92*var(--vh));overflow:auto}
 .card h2{font-size:32px;font-weight:900;margin-bottom:12px;color:#ffe04a}
 .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 .zl{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px;text-align:left}
@@ -104,21 +107,20 @@ input[type=range]{width:150px;vertical-align:middle}
 .gd h3{color:#7ff0ff;font-size:20px;margin:12px 0 5px}
 .gd div{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.09);border-radius:10px;padding:6px 12px;margin-bottom:5px}
 .gi{flex:0 0 32px;text-align:center;font-size:21px;color:#ffe04a}
-#turn{display:none;position:fixed;left:0;right:0;bottom:0;padding:12px;background:#ffb82e;color:#4a2600;font-weight:900;text-align:center;z-index:6;pointer-events:none}
-@media(orientation:portrait) and (pointer:coarse){#turn{display:block}}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .45s;z-index:4}
-#win h1{font-size:clamp(46px,9vw,110px);color:#ffe04a;text-shadow:0 5px 0 #d06a00,0 12px 24px rgba(0,0,0,.6);font-weight:900}
+#win h1{font-size:clamp(46px,calc(9*var(--vw)),110px);color:#ffe04a;text-shadow:0 5px 0 #d06a00,0 12px 24px rgba(0,0,0,.6);font-weight:900}
 #win .big{font-size:26px;font-weight:900;padding:18px 34px;line-height:1.7}
 @media(max-width:900px),(max-height:520px){
  #map{width:92px;height:92px}#quest{top:112px;font-size:12px;max-width:170px;padding:5px 9px}#score{font-size:18px;padding:5px 11px}#score small{font-size:14px}#combo{top:58px;font-size:18px}
- #gems div{width:34px;height:34px;font-size:18px}#ask{width:min(640px,calc(100vw - 250px));padding:6px 12px 8px}#ask .top{font-size:11px}#ask h2{font-size:16px}#ask .step{font-size:16px}#ask .tip{display:none}
- .asking #ask{width:calc(100vw - 300px)}#toast{font-size:15px;padding:7px 14px}.pop{font-size:34px}
+ #gems div{width:34px;height:34px;font-size:18px}#ask{width:min(640px,calc(calc(100*var(--vw)) - 250px));padding:6px 12px 8px}#ask .top{font-size:11px}#ask h2{font-size:16px}#ask .step{font-size:16px}#ask .tip{display:none}
+ .asking #ask{width:calc(calc(100*var(--vw)) - 300px)}#toast{font-size:15px;padding:7px 14px}.pop{font-size:34px}
  #ex{padding:9px 16px;bottom:8px}#ex h3{font-size:20px}#ex .pic{font-size:22px;min-height:30px;margin:2px 0}#ex p{font-size:15px}#ex .ans{font-size:14px}#ex .src{font-size:11px;margin-top:2px}#ex .go{font-size:15px;margin-top:2px}
  #title .keys{font-size:13px;line-height:1.9}.btn{font-size:18px;padding:10px 22px}#corner{bottom:auto;top:92px}#corner button{width:36px;height:36px;font-size:16px}#bossbar{bottom:56px;font-size:14px}
 }
 </style>
 </head>
 <body>
+<div id="root">
 <canvas id="c"></canvas>
 <div id="hud" class="hide">
   <div id="flash"></div>
@@ -147,12 +149,12 @@ input[type=range]{width:150px;vertical-align:middle}
   <div class="row"><button class="btn" id="bAgain">🔁 Phá đảo lần nữa</button><button class="btn b2" id="bStay">🏝️ Dạo chơi trên đảo</button><button class="btn b3" id="bBook2">📒 Sổ tay</button></div>
 </div>
 <div id="menu" class="scr hide"><div class="panel card"></div></div>
-<div id="turn">🔄 Xoay ngang màn hình để chơi nhé!</div>
 <div id="fade"></div>
+</div>
 <script src="js/three.min.js"></script>
-<script src="js/questions.js"></script>
-<script src="js/audio.js"></script>
-<script src="js/world.js"></script>
-<script src="js/game.js"></script>
+<script src="js/questions.js?v=2"></script>
+<script src="js/audio.js?v=2"></script>
+<script src="js/world.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
 </body>
 </html>

@@ -47,8 +47,14 @@
   var sunBox = new THREE.Mesh(new THREE.BoxGeometry(46, 46, 4), new THREE.MeshBasicMaterial({ color: '#fff6c0', fog: false })); scene.add(sunBox);
   var low = TOUCH || !!S.opts.low, pr = 1;
   function quality(l) { low = l; R.shadowMap.enabled = !l; sun.castShadow = !l; pr = Math.min(devicePixelRatio || 1, l ? 1.25 : 1.75); scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; }); }); size(); }
-  function size() { var w = innerWidth, h = innerHeight; R.setPixelRatio(pr); R.setSize(w, h, false); cam.aspect = hcam.aspect = w / h; cam.updateProjectionMatrix(); hcam.updateProjectionMatrix(); }
-  addEventListener('resize', size);
+  // iPhone web pages cannot rotate the screen, so an upright touch screen gets the whole page turned 90 degrees; pt() maps a touch into game coordinates.
+  var ROT = false, VW = innerWidth, VH = innerHeight;
+  function pt(e) { return ROT ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; }
+  function size() {
+    ROT = TOUCH && innerHeight > innerWidth; VW = ROT ? innerHeight : innerWidth; VH = ROT ? innerWidth : innerHeight; var w = VW, h = VH, o = $('root'), d = document.documentElement.style;
+    o.classList.toggle('rot', ROT); o.style.width = ROT ? w + 'px' : ''; o.style.height = ROT ? h + 'px' : ''; d.setProperty('--vw', w / 100 + 'px'); d.setProperty('--vh', h / 100 + 'px'); scrollTo(0, 0);
+    R.setPixelRatio(pr); R.setSize(w, h, false); cam.aspect = hcam.aspect = w / h; cam.updateProjectionMatrix(); hcam.updateProjectionMatrix(); }
+  addEventListener('resize', size); addEventListener('orientationchange', function () { setTimeout(size, 150); setTimeout(size, 600); });
 
   // ---------- player ----------
   var P = { p: new V3(C + .5, W.BASE + 1, C + 8), v: new V3(), yaw: 0, pitch: 0, ground: false, wet: false, bob: 0, swing: 1 };
@@ -197,7 +203,7 @@
     var t = target(), m = $('mark'), on = state === 'play' && mode !== 'boss' && t; show(m, on);
     if (on) {
       tv.set(t.x, t.y, t.z); var d = Math.hypot(t.x - P.p.x, t.z - P.p.z); tv.project(cam); var back = tv.z > 1, x = back ? -tv.x : tv.x, y = back ? -1 : tv.y; if (back) x = x > 0 ? 1 : -1;
-      x = Math.max(-.86, Math.min(.86, x)); y = Math.max(-.55, Math.min(.72, y)); m.style.transform = 'translate(' + ((x + 1) / 2 * innerWidth) + 'px,' + ((1 - y) / 2 * innerHeight - 50) + 'px) translateX(-50%)';
+      x = Math.max(-.86, Math.min(.86, x)); y = Math.max(-.55, Math.min(.72, y)); m.style.transform = 'translate(' + ((x + 1) / 2 * VW) + 'px,' + ((1 - y) / 2 * VH - 50) + 'px) translateX(-50%)';
       m.firstChild.textContent = back || Math.abs(tv.x) > .86 ? (x > 0 ? '▶' : '◀') : '▼'; m.lastChild.textContent = Math.round(d) + ' m'; m.style.color = t.i < 0 ? '#ff9df0' : ZONES[t.i].color;
     }
     var k = 150 / 116, ox = 46; mg.setTransform(1, 0, 0, 1, 0, 0); mg.clearRect(0, 0, 150, 150); mg.imageSmoothingEnabled = false; k = 150 / (W.W - 24); ox = 12;
@@ -352,7 +358,7 @@
   }
   function guide(from) {
     bookFrom = from; function r(i, t) { return '<div><b class="gi">' + i + '</b><span>' + t + '</span></div>'; }
-    var ctl = TOUCH ? r('🕹️', '<b>Đi:</b> kéo vòng tròn bên trái') + r('👆', '<b>Nhìn quanh:</b> vuốt ở nửa màn hình bên phải') + r('⬆️', '<b>Nhảy:</b> nút mũi tên lên') + r('⛏️', '<b>Đập khối, chọn đáp án:</b> chạm vào khối') + r('🧱', '<b>Đặt khối:</b> nút viên gạch') + r('📱', 'Xoay <b>ngang</b> màn hình và bật tiếng')
+    var ctl = TOUCH ? r('🕹️', '<b>Đi:</b> kéo vòng tròn bên trái') + r('👆', '<b>Nhìn quanh:</b> vuốt ở nửa màn hình bên phải') + r('⬆️', '<b>Nhảy:</b> nút mũi tên lên') + r('⛏️', '<b>Đập khối, chọn đáp án:</b> chạm vào khối') + r('🧱', '<b>Đặt khối:</b> nút viên gạch') + r('📱', 'Cầm <b>ngang</b> điện thoại và bật tiếng')
       : r('🚶', '<b>Đi:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &nbsp;<b>Chạy:</b> giữ <kbd>Shift</kbd>') + r('👀', '<b>Nhìn quanh:</b> di chuột') + r('⬆️', '<b>Nhảy:</b> <kbd>Space</kbd>') + r('⛏️', '<b>Đập khối, chọn đáp án:</b> chuột trái, hoặc phím <kbd>1</kbd>–<kbd>6</kbd>') + r('🧱', '<b>Đặt khối:</b> chuột phải') + r('🏝️', '<b>Về giữa đảo:</b> <kbd>R</kbd> &nbsp;<b>Tạm nghỉ:</b> <kbd>Esc</kbd>');
     menu('<h2>❓ Cách chơi</h2><div class="gd"><h3>🎯 Nhiệm vụ phá đảo</h3>' + r('1', 'Đi theo <b>mũi tên</b> tới <b>cột sáng</b> có viên pha lê.') + r('2', 'Nghe câu hỏi và các đáp án, rồi <b>đập đúng khối đáp án</b>.') + r('3', 'Xong 3 trạm của một vùng thì nhận <b>1 viên ngọc</b>.') + r('4', 'Đủ <b>6 viên ngọc</b>, vào cổng ở giữa đảo để đấu <b>Rồng Quên Bài</b>!')
       + '<h3>🎮 Điều khiển</h3>' + ctl + '<h3>⭐ Điểm và trợ giúp</h3>' + r('✅', 'Đúng ngay lần đầu: <b>+100 điểm</b>, đúng liên tiếp được thưởng thêm.') + r('💪', 'Sai: trừ 10 điểm, đọc gợi ý rồi thử lại. Câu đó sẽ gặp lại sau.') + r('💡', 'Bí quá? Dùng <b>10 xu vàng</b> để xin gợi ý' + (TOUCH ? ' (nút 💡).' : ' (phím <kbd>H</kbd>).')) + r('🔊', 'Nghe đọc lại câu hỏi' + (TOUCH ? ': nút 🔊.' : ': phím <kbd>L</kbd>.'))
@@ -412,10 +418,10 @@
   function replay() { if (state === 'ask') readAloud(); else if (state === 'explain') Sound.say(cur.q.id + '_e'); }
   $('bMenu').onclick = function () { if (locked()) unlock(); else pauseMenu(); }; $('bRep').onclick = replay; $('bHint').onclick = hint;
   if (TOUCH) {
-    var tc = {}, st = $('stick'); $('keys').innerHTML = 'Kéo <b>vòng tròn bên trái</b> để đi · Vuốt <b>bên phải</b> để nhìn · Chạm khối để đập<br>Xoay ngang màn hình để chơi đẹp nhất';
-    cv.addEventListener('touchstart', function (e) { e.preventDefault(); [].forEach.call(e.changedTouches, function (t) { tc[t.identifier] = { x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY, m: 0, mv: state === 'play' && t.clientX < innerWidth * .4 && t.clientY > innerHeight * .35 }; }); }, { passive: false });
-    cv.addEventListener('touchmove', function (e) { e.preventDefault(); [].forEach.call(e.changedTouches, function (t) { var o = tc[t.identifier]; if (!o) return; o.m += Math.abs(t.clientX - o.x) + Math.abs(t.clientY - o.y); if (o.mv) { var dx = (t.clientX - o.sx) / 50, dy = (t.clientY - o.sy) / 50, l = Math.max(1, Math.hypot(dx, dy)); mv.x = dx / l; mv.y = dy / l; st.firstChild.style.transform = 'translate(' + mv.x * 38 + 'px,' + mv.y * 38 + 'px)'; } else look(t.clientX - o.x, t.clientY - o.y, .006); o.x = t.clientX; o.y = t.clientY; }); }, { passive: false });
-    ['touchend', 'touchcancel'].forEach(function (n) { cv.addEventListener(n, function (e) { [].forEach.call(e.changedTouches, function (t) { var o = tc[t.identifier]; delete tc[t.identifier]; if (!o) return; if (o.mv) { mv.x = mv.y = 0; st.firstChild.style.transform = ''; } if (o.m < 12 && n === 'touchend') act(t.clientX / innerWidth * 2 - 1, 1 - t.clientY / innerHeight * 2); }); }); });
+    var tc = {}, st = $('stick'); $('keys').innerHTML = 'Kéo <b>vòng tròn bên trái</b> để đi · Vuốt <b>bên phải</b> để nhìn · Chạm khối để đập<br>Cầm ngang điện thoại để chơi nhé!';
+    cv.addEventListener('touchstart', function (e) { e.preventDefault(); [].forEach.call(e.changedTouches, function (t) { var q = pt(t); tc[t.identifier] = { x: q.x, y: q.y, sx: q.x, sy: q.y, m: 0, mv: state === 'play' && q.x < VW * .4 && q.y > VH * .35 }; }); }, { passive: false });
+    cv.addEventListener('touchmove', function (e) { e.preventDefault(); [].forEach.call(e.changedTouches, function (t) { var q = pt(t); var o = tc[t.identifier]; if (!o) return; o.m += Math.abs(q.x - o.x) + Math.abs(q.y - o.y); if (o.mv) { var dx = (q.x - o.sx) / 50, dy = (q.y - o.sy) / 50, l = Math.max(1, Math.hypot(dx, dy)); mv.x = dx / l; mv.y = dy / l; st.firstChild.style.transform = 'translate(' + mv.x * 38 + 'px,' + mv.y * 38 + 'px)'; } else look(q.x - o.x, q.y - o.y, .006); o.x = q.x; o.y = q.y; }); }, { passive: false });
+    ['touchend', 'touchcancel'].forEach(function (n) { cv.addEventListener(n, function (e) { [].forEach.call(e.changedTouches, function (t) { var q = pt(t); var o = tc[t.identifier]; delete tc[t.identifier]; if (!o) return; if (o.mv) { mv.x = mv.y = 0; st.firstChild.style.transform = ''; } if (o.m < 12 && n === 'touchend') act(q.x / VW * 2 - 1, 1 - q.y / VH * 2); }); }); });
     $('tJump').addEventListener('touchstart', function (e) { e.preventDefault(); keys.Space = true; }); $('tJump').addEventListener('touchend', function () { keys.Space = false; }); $('tPlace').addEventListener('touchstart', function (e) { e.preventDefault(); place(0, 0); }); show($('touch'), true);
   }
 
