@@ -3,10 +3,14 @@
 // Data lives in the owner's Firebase Realtime Database under /daoPython (rules: cong-cu/luat_firebase_dao_python.json).
 var Online = (function () {
   'use strict';
-  var DB = (window.ONLINE_TEST || 'https://banhmy-study-default-rtdb.asia-southeast1.firebasedatabase.app') + '/daoPython';
+  // the same file serves Bánh Mỳ's Đảo Tri Thức: that page sets window.ONLINE_CFG (own room, words and storage keys)
+  var C = Object.assign({ room: 'daoPython', ns: 'daoPython', game: 'Đảo Python', win: 'PHÁ ĐẢO PYTHON', winMsg: 'phá đảo Python',
+    quick: ['Chào cả nhà! 👋', 'Cố lên! 💪', 'Câu này khó quá 😵', 'Mình qua vùng mới rồi! 🎉', 'Hẹn gặp ở hang Rắn Bấc 🐍'],
+    cheers: ['Chúc mừng! 🎉', 'Đỉnh quá! 🏆', 'Giỏi quá đi! 👏', 'Huyền thoại Python! 🐍👑'], suggest: null }, window.ONLINE_CFG || {});
+  var DB = (window.ONLINE_TEST || 'https://banhmy-study-default-rtdb.asia-southeast1.firebasedatabase.app') + '/' + C.room;
   // ?thu=... : test messages are tagged and hidden from everyone not testing, so tests never litter the real room
   var TEST = /[?&]thu=/.test(location.search), TK = { '': 'thu', win: 'thuw', cheer: 'thuc' };
-  var NAME = 'daoPython.ten', ID = 'daoPython.id', MAXN = 16, MAXM = 120;
+  var NAME = C.ns + '.ten', ID = C.ns + '.id', MAXN = 16, MAXM = 120;
   var me = { id: get(ID), name: get(NAME) || '' }, msgs = [], seen = {}, on = {}, ready = false, open = false, unread = 0, lastSend = 0, srvT = 0, beat, hooks = {};
   if (!me.id) { me.id = 'p' + Math.random().toString(36).slice(2, 12); set(ID, me.id); }
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -47,7 +51,7 @@ var Online = (function () {
   // ---------- DOM ----------
   var btn = el('button'); btn.id = 'onBtn'; btn.innerHTML = '💬 Chat';
   var tick = el('div'); tick.id = 'onTick';
-  var box = el('div'); box.id = 'onBox'; box.innerHTML = '<header><span>💬 Phòng chat Đảo Python</span><button id="onRn" title="Đổi tên">✏️</button><button id="onX" title="Đóng">✕</button></header><div id="onWho"></div><div id="onList"></div><div id="onForm"><input id="onIn" maxlength="' + MAXM + '" placeholder="Nhắn cho mọi người…" autocomplete="off"><button id="onSend">Gửi</button></div><div id="onQuick"></div>';
+  var box = el('div'); box.id = 'onBox'; box.innerHTML = '<header><span>💬 Phòng chat ' + C.game + '</span><button id="onRn" title="Đổi tên">✏️</button><button id="onX" title="Đóng">✕</button></header><div id="onWho"></div><div id="onList"></div><div id="onForm"><input id="onIn" maxlength="' + MAXM + '" placeholder="Nhắn cho mọi người…" autocomplete="off"><button id="onSend">Gửi</button></div><div id="onQuick"></div>';
   var nameBox = el('div'); nameBox.id = 'onName'; nameBox.innerHTML = '<div><h3>👋 Bạn tên là gì?</h3><p>Nhập tên hoặc biệt danh để mọi người đang chơi nhận ra bạn và chat cùng nhau.</p><input id="onNm" maxlength="' + MAXN + '" placeholder="Ví dụ: Mun" autocomplete="off"><em id="onErr"></em><button id="onOk">Vào đảo! 🚀</button></div>';
   var ban = el('div'); ban.id = 'onBan';
   var fx = el('canvas'); fx.id = 'onFx';
@@ -57,8 +61,7 @@ var Online = (function () {
   function VW() { return host().clientWidth || innerWidth; } function VH() { return host().clientHeight || innerHeight; }
   function mount() { [btn, tick, box, nameBox, ban, fx, cel].forEach(function (e) { host().appendChild(e); }); }
   if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
-  var QUICK = ['Chào cả nhà! 👋', 'Cố lên! 💪', 'Câu này khó quá 😵', 'Mình qua vùng mới rồi! 🎉', 'Hẹn gặp ở hang Rắn Bấc 🐍'];
-  var CHEERS = ['Chúc mừng! 🎉', 'Đỉnh quá! 🏆', 'Giỏi quá đi! 👏', 'Huyền thoại Python! 🐍👑'];
+  var QUICK = C.quick, CHEERS = C.cheers;
 
   // ---------- network ----------
   function url(p, q) { return DB + p + '.json' + (q ? '?' + q : ''); }
@@ -143,7 +146,7 @@ var Online = (function () {
 
   // ---------- nickname ----------
   var after;
-  function ask(cb) { after = cb; nameBox.classList.add('on'); $('onNm').value = me.name; $('onErr').textContent = ''; setTimeout(function () { $('onNm').focus(); }, 50); }
+  function ask(cb) { after = cb; nameBox.classList.add('on'); $('onNm').value = me.name || (C.suggest && C.suggest()) || ''; $('onErr').textContent = ''; setTimeout(function () { $('onNm').focus(); }, 50); }
   function okName() {
     var n = tidy($('onNm').value, MAXN); if (n.length < 2) { $('onErr').textContent = 'Tên cần ít nhất 2 chữ nhé.'; return; }
     if (/\*/.test(n)) { $('onErr').textContent = 'Chọn tên khác đẹp hơn nhé 😊'; return; }
@@ -154,7 +157,7 @@ var Online = (function () {
   // ---------- someone else won ----------
   var banT;
   function cheerBanner(n) {
-    ban.textContent = ''; ban.appendChild(el('div', '', '🏆 ' + n + ' vừa PHÁ ĐẢO PYTHON! 🎆'));
+    ban.textContent = ''; ban.appendChild(el('div', '', '🏆 ' + n + ' vừa ' + C.win + '! 🎆'));
     var r = el('div', 'r'); CHEERS.forEach(function (c) { var b = el('button', '', c); b.dataset.ch = c; b.dataset.to = n; r.appendChild(b); }); ban.appendChild(r);
     ban.classList.add('on'); clearTimeout(banT); banT = setTimeout(function () { ban.classList.remove('on'); }, 20000);
     party(3500); fanfare(0.5);
@@ -200,7 +203,7 @@ var Online = (function () {
   return {
     name: function () { return me.name; }, ask: ask, start: start, post: post, open: function () { show(true); }, isOpen: function () { return open; },
     hooks: hooks, celebrate: celebrate, party: party,
-    won: function (score, title) { celebrate(me.name + ' PHÁ ĐẢO!', '🏆 ' + title + ' · ⭐ ' + score + ' điểm', 7000); post('đã phá đảo Python! ⭐ ' + score + ' điểm · ' + title, 'win'); }
+    won: function (score, title) { celebrate(me.name + ' PHÁ ĐẢO!', '🏆 ' + title + ' · ⭐ ' + score + ' điểm', 7000); post('đã ' + C.winMsg + '! ⭐ ' + score + ' điểm · ' + title, 'win'); }
   };
 })();
 if (Online.name()) Online.start();
