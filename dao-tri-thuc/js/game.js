@@ -17,9 +17,12 @@
     var z = {}; ACT.forEach(function (k) { z[k.id] = { st: 0, q: [], ok: {}, first: 0, seen: 0, done: false, stars: 0 }; });
     return { score: 0, xu: 0, zones: z, boss: false };
   }
+  // big lands play 12 questions per run and move on to the next 12 at every restart, the same on every device
+  var RUN = 12, BIG = 15;
+  function runOf(z) { var n = z.qs.length; if (n <= BIG) return z.qs; var a = (S.ep || 0) * RUN % n; return z.qs.concat(z.qs).slice(a, a + RUN); }
   // queue = questions of this zone not answered yet; keeps the current order and appends new ones
   function queue(z) {
-    var o = S.zones[z.id], left = z.qs.map(function (q) { return q.id; }).filter(function (i) { return !o.ok[i]; }), q = (o.q || []).filter(function (i) { return left.indexOf(i) >= 0; });
+    var o = S.zones[z.id], left = runOf(z).map(function (q) { return q.id; }).filter(function (i) { return !o.ok[i]; }), q = (o.q || []).filter(function (i) { return left.indexOf(i) >= 0; });
     o.q = q.concat(shuffle(left.filter(function (i) { return q.indexOf(i) < 0; }))); o.done = !o.q.length; if (o.done) o.stars = o.stars || 1;
   }
   function load() {
@@ -321,7 +324,7 @@
 
   // ---------- HUD ----------
   $('gems').innerHTML = ZONES.map(function (z) { return '<div' + (z.off ? ' class="hide"' : '') + ' title="' + z.gem + '">' + z.icon + '<i></i></div>'; }).join('');
-  function zoneTotal(z) { return z.qs.length; }
+  function zoneTotal(z) { return runOf(z).length; }
   function zoneLeft(z) { var o = S.zones[z.id], u = {}; o.q.forEach(function (i) { u[i] = 1; }); return Object.keys(u).length; }
   function hud() {
     $('sc').textContent = S.score; $('xu').textContent = S.xu; var dn = Mi.dayN(Mi.today()); $('cc').textContent = '🍞 ' + (dn < Mi.GOAL ? dn + '/' + Mi.GOAL + ' hôm nay' : 'Đủ hôm nay ✓'); $('combo').textContent = combo > 1 ? '🔥 Liên hoàn x' + combo : '';
@@ -490,7 +493,7 @@
   function startBoss() {
     setAuto(false);
     state = 'cut'; Sound.fx('portal'); fade(function () {
-      var A = W.ARENA, all = shuffle(Object.keys(QS)); all.sort(function (a, b) { function w(i) { var s = S.stat[i]; return s ? s.w - s.r * .3 : 0; } return w(b) - w(a); });
+      var A = W.ARENA, pool = {}; ACT.forEach(function (z) { runOf(z).forEach(function (q) { pool[q.id] = 1; }); }); var all = shuffle(Object.keys(QS).filter(function (i) { return pool[i] || S.stat[i]; })); all.sort(function (a, b) { function w(i) { var s = S.stat[i]; return s ? s.w - s.r * .3 : 0; } return w(b) - w(a); });
       // half weak spots, half random, every zone represented where possible
       var pickd = all.slice(0, 6), rest = shuffle(all.slice(6)); ACT.forEach(function (z) { if (pickd.length < 12 && !pickd.some(function (i) { return QS[i].zone === z; })) pickd.push(rest.filter(function (i) { return QS[i].zone === z; })[0]); }); rest.forEach(function (i) { if (pickd.length < 12 && pickd.indexOf(i) < 0) pickd.push(i); }); pickd = shuffle(pickd);
       mode = 'boss'; boss.hp = boss.max = pickd.length; boss.dead = 0; boss.g.visible = true; bossBar(); show($('bossbar'), true); var spot = { x: A.x + .5, y: A.y + 1.01, z: A.z + 9, yaw: 0 }; P.p.set(spot.x, spot.y, spot.z); P.yaw = 0; P.pitch = .25; P.v.set(0, 0, 0); hud(); Sound.setMusic('boss'); Sound.fx('roar'); toast('🐲 <b>Ta là Rồng Quên Bài!</b><br>Ngươi có nhớ hết bài không? Trả lời đúng thì ta mới chịu thua!', 5000); Sound.say('l_boss');
@@ -504,10 +507,14 @@
     toast('🐲 “Ta thua rồi! Giỏi quá đi! Mình làm bạn nhé?”', 5000); for (var k = 0; k < 26; k++) setTimeout(function () { burst(A.x + (Math.random() - .5) * 24, A.y + 7 + Math.random() * 7, A.z - 6 + Math.random() * 6, 50, [rand(CONF), rand(CONF), '#fff'], 9, .24, 1.6, 5); Sound.fx('firework'); }, k * 420);
     setTimeout(function () {
       state = 'win'; unlock(); show($('win'), true); var f = 0, n = 0; ACT.forEach(function (z) { f += S.zones[z.id].first; n += S.zones[z.id].seen; }); var p = Math.round(f / Math.max(1, n) * 100);
-      $('win').querySelector('.big').innerHTML = '👑 ' + who() + ' đã đánh bại Rồng Quên Bài! 👑<br>⭐ ' + S.score + ' điểm &nbsp; 🎯 Đúng ngay lần đầu: ' + p + '%<br>🏆 Danh hiệu: ' + (p >= 90 ? 'HUYỀN THOẠI TRI THỨC' : p >= 70 ? 'ANH HÙNG ĐẢO TRI THỨC' : 'NHÀ THÁM HIỂM KIÊN CƯỜNG') + '<br>Số lần phá đảo: ' + S.wins + (p < 90 ? '<br><small>Chơi lại để đạt trên 90% nhé!</small>' : '');
+      $('win').querySelector('.big').innerHTML = '👑 ' + who() + ' đã đánh bại Rồng Quên Bài! 👑<br>⭐ ' + S.score + ' điểm &nbsp; 🎯 Đúng ngay lần đầu: ' + p + '%<br>🏆 Danh hiệu: ' + (p >= 90 ? 'HUYỀN THOẠI TRI THỨC' : p >= 70 ? 'ANH HÙNG ĐẢO TRI THỨC' : 'NHÀ THÁM HIỂM KIÊN CƯỜNG') + '<br>Số lần phá đảo: ' + S.wins + ' ' + cup(S.wins)[0] + ' ' + cup(S.wins)[1] + (ACT.some(function (z) { return z.qs.length > BIG; }) ? '<br><small>Bấm “Phá đảo lần nữa”: câu mới đang chờ con!</small>' : '') + (p < 90 ? '<br><small>Chơi lại để đạt trên 90% nhé!</small>' : '');
     }, 7500);
   }
 
+  // cup for the number of wins
+  var CUPS = [[1, '🥉', 'Cúp Đồng'], [3, '🥈', 'Cúp Bạc'], [5, '🥇', 'Cúp Vàng'], [10, '💎', 'Cúp Kim Cương'], [20, '🐲', 'Bạn của Rồng']];
+  function cup(n) { var c = CUPS.filter(function (k) { return n >= k[0]; }).pop(); return c ? [c[1], c[2]] : ['', '']; }
+  function nextCup(n) { var c = CUPS.filter(function (k) { return n < k[0]; })[0]; return c ? ' · còn ' + (c[0] - n) + ' lần nữa là được ' + c[1] + ' ' + c[2] : ''; }
   // ---------- menus ----------
   function menu(html) { $('menu').firstChild.classList.remove('gold'); $('menu').firstChild.innerHTML = html; show($('menu'), true); }
   function pauseMenu() {
@@ -618,11 +625,11 @@
   function picker(from) {
     bookFrom = from; save(); var h = '<h2>📚 Hôm nay ôn môn gì nào?</h2>';
     PACKS.forEach(function (p, i) {
-      var L = p.subjects.map(function (s) { return { sub: s.name, t: s.icon + ' ' + s.name, n: s.n, lands: s.lands }; });
-      if (L.length > 1) L.unshift({ sub: '', t: '🌈 ' + (L.length === 2 ? 'Cả hai môn' : 'Tất cả ' + L.length + ' môn'), n: L.reduce(function (a, s) { return a + s.n; }, 0), lands: L.reduce(function (a, s) { return a + s.lands; }, 0) }); else L[0].sub = '';
+      var L = p.subjects.map(function (s) { return { sub: s.name, t: s.icon + ' ' + s.name, n: s.n / s.lands > BIG ? s.lands * RUN : s.n, all: s.n, lands: s.lands }; });
+      if (L.length > 1) L.unshift({ sub: '', t: '🌈 ' + (L.length === 2 ? 'Cả hai môn' : 'Tất cả ' + L.length + ' môn'), n: L.reduce(function (a, s) { return a + s.n; }, 0), all: L.reduce(function (a, s) { return a + s.all; }, 0), lands: L.reduce(function (a, s) { return a + s.lands; }, 0) }); else L[0].sub = '';
       h += '<h3 class="dot">🗓️ ' + p.title + '</h3><div class="zl">' + L.map(function (s) {
         var d = Mi.view(saveKey(p, s.sub)) || {}, z = d.zones || {}, g = Math.min(s.n, Object.keys(z).reduce(function (a, k) { return a + Object.keys(z[k].ok || {}).length; }, 0)), on = p === PICK.pack && s.sub === PICK.subject;
-        return '<button class="pk' + (on ? ' on' : '') + '" data-a="set" data-p="' + i + '" data-s="' + s.sub + '"><b>' + s.t + '</b>' + (on ? '<em>Đang chọn</em>' : '') + '<small>' + '✅ ' + g + '/' + s.n + ' câu · ⭐ ' + (d.best || 0) + (d.wins ? ' · 👑 ' + d.wins : '') + '</small><span class="m"><i style="width:' + g / s.n * 100 + '%"></i></span></button>';
+        return '<button class="pk' + (on ? ' on' : '') + '" data-a="set" data-p="' + i + '" data-s="' + s.sub + '"><b>' + s.t + '</b>' + (on ? '<em>✓</em>' : '') + '<small>' + '✅ ' + g + '/' + s.n + ' câu · ⭐ ' + (d.best || 0) + (d.wins ? ' · 👑 ' + d.wins : '') + (s.all > s.n ? '<br>Kho ' + s.all + ' câu, mỗi lượt câu mới' : '') + '</small><span class="m"><i style="width:' + g / s.n * 100 + '%"></i></span></button>';
       }).join('') + '</div>';
     });
     menu(h + '<p style="margin-top:12px;font-weight:700;opacity:.85">Mỗi lựa chọn có điểm và ngọc riêng, đổi qua lại không bị mất.</p><div class="row"><button class="btn b3" data-a="back">Đóng</button></div>'); $('menu').firstChild.scrollTop = 0;
@@ -636,7 +643,7 @@
   function book(from) {
     bookFrom = from; var h = '<h2>📒 Sổ tay của ' + who() + '</h2><p style="margin:-6px 0 10px;font-weight:800">📚 ' + pickName() + '</p><div class="zl">' + ACT.map(function (z) { var o = S.zones[z.id], d = zoneTotal(z) - zoneLeft(z); return '<div>' + z.icon + ' ' + z.name + ' ' + '⭐'.repeat(o.stars) + '<br><small>' + z.subject + ' · đã xong ' + d + '/' + zoneTotal(z) + ' câu</small><div class="m"><i style="width:' + d / zoneTotal(z) * 100 + '%;background:' + z.color + '"></i></div></div>'; }).join('') + '</div>';
     var w = Object.keys(S.stat).filter(function (i) { return QS[i] && S.stat[i].w; }).sort(function (a, b) { return S.stat[b].w - S.stat[a].w; });
-    h += '<p style="margin-top:14px;font-weight:800">⭐ Kỷ lục: ' + S.best + ' điểm · 👑 Phá đảo: ' + S.wins + ' lần</p><h2 style="font-size:23px;margin:14px 0 0">🔁 Câu cần ôn lại (' + w.length + ')</h2>' + (w.length ? w.map(function (i) { var q = QS[i]; return '<details><summary>' + q.zone.icon + ' ' + q.q + ' <small>(sai ' + S.stat[i].w + ' lần)</small></summary>✅ ' + (q.type === 'seq' ? q.steps.map(function (s) { return s[0].replace(/[:…]\s*$/, '') + ' → <b>' + q.opts[s[1]][0] + '</b>'; }).join('<br>') : q.opts.filter(function (o) { return o[1]; }).map(function (o) { return o[0]; }).join(' · ')) + '<br>💡 ' + q.ex + '</details>'; }).join('') : '<p style="margin-top:8px">Chưa có câu nào sai. Tuyệt vời!</p>');
+    h += '<p style="margin-top:14px;font-weight:800">⭐ Kỷ lục: ' + S.best + ' điểm · 👑 Phá đảo: ' + S.wins + ' lần ' + cup(S.wins).join(' ') + nextCup(S.wins) + '</p><h2 style="font-size:23px;margin:14px 0 0">🔁 Câu cần ôn lại (' + w.length + ')</h2>' + (w.length ? w.map(function (i) { var q = QS[i]; return '<details><summary>' + q.zone.icon + ' ' + q.q + ' <small>(sai ' + S.stat[i].w + ' lần)</small></summary>✅ ' + (q.type === 'seq' ? q.steps.map(function (s) { return s[0].replace(/[:…]\s*$/, '') + ' → <b>' + q.opts[s[1]][0] + '</b>'; }).join('<br>') : q.opts.filter(function (o) { return o[1]; }).map(function (o) { return o[0]; }).join(' · ')) + '<br>💡 ' + q.ex + '</details>'; }).join('') : '<p style="margin-top:8px">Chưa có câu nào sai. Tuyệt vời!</p>');
     menu(h + '<div class="row"><button class="btn" data-a="back">Đóng</button><button class="btn b3" data-a="sec">🎁 Bí mật</button><button class="btn b3" data-a="films">🎬 Rạp phim</button><button class="btn b3" data-a="reset">🗑️ Chơi lại từ đầu</button></div>');
   }
   // ---------- film room: watch every illustration of the current round again ----------
@@ -652,7 +659,7 @@
     else if (a === 'sync') Mi.sync(); else if (a === 'code') codeBox(); else if (a === 'codeok') { enterCode(); } else if (a === 'mine') signedIn(); else if (a === 'notmine') Mi.setAside(); else if (a === 'nick') nickBox(); else if (a === 'nickok') nickOk(); else if (a === 'ani') { ani = b.dataset.g; [].forEach.call(b.parentNode.children, function (x) { x.classList.toggle('on', x === b); }); } else if (a === 'tab') { tab = b.dataset.g; drawRank(); } else if (a === 'rank') ranking('pause'); else if (a === 'leave') { $('cerr').textContent = 'Đang lưu rồi thoát…'; Mi.leave().then(function (ok) { if (!ok && $('cerr')) $('cerr').textContent = 'Chưa lưu được lên mạng nên chưa thoát. Con kiểm tra mạng rồi thử lại nhé!'; }); } else if (a === 'calpause') calendar('pause'); else if (a === 'set') setPick(PACKS[b.dataset.p], b.dataset.s); else if (a === 'start') { S.guide = 1; save(); show($('menu'), false); begin(); } else if (a === 'back') { Sound.stopVoice(); if (bookFrom === 'pause') pauseMenu(); else show($('menu'), false); }
     else if (a === 'reset') { if (b.dataset.sure) { restart(); show($('menu'), false); paused = false; if (state !== 'title') { show($('win'), false); if (mode === 'boss') leaveBoss(); else { endSession(); goHome(); } lock(); } } else { b.dataset.sure = 1; b.textContent = 'Xoá điểm và ngọc, chắc chưa? Bấm lần nữa'; } }
   };
-  function restart() { var k = S; S = fresh(); ACT.forEach(queue); S.ep = (k.ep || 0) + 1; S.xu = k.xu; S.stat = k.stat; S.best = k.best; S.wins = k.wins; S.opts = k.opts; S.guide = k.guide; combo = 0; coins.forEach(function (c) { c.on = true; }); save(); refreshWorld(); }
+  function restart() { var k = S; S = fresh(); S.ep = (k.ep || 0) + 1; ACT.forEach(queue); S.xu = k.xu; S.stat = k.stat; S.best = k.best; S.wins = k.wins; S.opts = k.opts; S.guide = k.guide; combo = 0; coins.forEach(function (c) { c.on = true; }); save(); refreshWorld(); }
   function resume() { show($('menu'), false); paused = false; lock(); if (state === 'ask') readAloud(); }
 
   // ---------- input ----------
