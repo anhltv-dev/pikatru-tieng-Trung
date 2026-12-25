@@ -397,8 +397,9 @@
   function stepText() { var q = cur.q; $('aStep').textContent = q.type === 'seq' ? '👉 ' + q.steps[cur.step][0] : q.type === 'multi' ? 'Đã tìm được ' + cur.found + ' / ' + cur.need : ''; }
   // question first, then every answer; the board being read lights up
   function readAloud(retry) {
-    return;   // Mun's game reads only the story lines and praise, never code (agreed with the owner 2026-12-25)
+    // Mun's game: the question (and step prompt) is read, the answer choices are not (owner 2026-12-26)
     var q = cur.q, c = cur, list = []; if (retry) list.push('l_retry'); list.push(vid(q) + '_q'); if (q.type === 'seq') list.push(q.id + '_s' + c.step);
+    Sound.say.apply(null, list); return;
     boards.filter(function (b) { return b.on; }).forEach(function (b) { list.push('chu' + b.let, { clip: vid(q) + '_o' + b.oi, on: function () { if (cur === c) lightUp(b); } }); }); list.push({ on: function () { if (cur === c) lightUp(null); } });
     Sound.say.apply(null, list);
   }
