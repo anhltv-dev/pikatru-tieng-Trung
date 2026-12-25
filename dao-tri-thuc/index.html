@@ -135,7 +135,45 @@ input[type=range]{width:150px;vertical-align:middle}
 #fade{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .45s;z-index:4}
 #win h1{font-size:clamp(46px,calc(9*var(--vw)),110px);color:#ffe04a;text-shadow:0 5px 0 #d06a00,0 12px 24px rgba(0,0,0,.6);font-weight:900}
 #win .big{font-size:26px;font-weight:900;padding:18px 34px;line-height:1.7}
+/* illustrations: .phim is always 2:1; --f is its width */
+.phim{--f:440px;width:var(--f);height:calc(var(--f)/2);font-size:calc(var(--f)/30);background:#fffdf4;color:#1d2350;border-radius:14px;overflow:hidden;position:relative;font-weight:800;text-align:center;flex:none}
+.phim svg{display:block;width:100%;height:100%;font-family:"Segoe UI",system-ui,sans-serif;font-weight:800}.phim svg text{text-anchor:middle}
+#ex.film{width:min(1000px,calc(94*var(--vw)));display:grid;grid-template-columns:auto 1fr;gap:2px 22px;align-items:center}#ex.film h3,#ex.film .go,#ex.film #news{grid-column:1/3}#ex.film.hide{display:none}#ex.film .pic{display:none}#ex.film #exf{grid-row:2/5;grid-column:1}#ex:not(.film) #exf{display:none}
+#aFig{--f:220px;float:left;margin:0 14px 0 0}
+.in{opacity:0;animation:fin .5s var(--d,0s) both;transform-box:fill-box;transform-origin:center}@keyframes fin{from{opacity:0;transform:scale(.5)}70%{transform:scale(1.1)}to{opacity:1;transform:none}}
+.mv{animation:fmv var(--s) var(--d) both cubic-bezier(.3,.7,.4,1)}@keyframes fmv{from{transform:translate(var(--x),var(--y));opacity:0}30%{opacity:1}to{transform:none;opacity:1}}
+.mvl{animation:fmv var(--s) var(--d) infinite linear}
+.rn{animation:rn .8s var(--d) infinite linear}@keyframes rn{to{transform:translateY(var(--y))}}
+.up{opacity:0;animation:fup 2s var(--d) infinite}@keyframes fup{0%{opacity:0;transform:translateY(14px)}30%{opacity:1}100%{opacity:0;transform:translateY(-48px)}}
+.fk{animation:fk .35s infinite alternate;transform-box:fill-box;transform-origin:50% 100%}@keyframes fk{to{transform:scale(1.12,.82)}}
+.wv{animation:wv 1.4s infinite alternate ease-in-out}@keyframes wv{to{transform:translate(3px,4px)}}
+.bl{animation:bl .7s infinite alternate}@keyframes bl{to{opacity:.35}}
+.hop{animation:hop .5s infinite alternate}@keyframes hop{to{transform:translateY(9px)}}
+.jg{animation:jg .7s var(--d) infinite alternate ease-in-out}@keyframes jg{from{transform:translate(-9px,7px)}to{transform:translate(9px,-9px)}}
+.push{animation:push 1s infinite alternate}@keyframes push{to{transform:translateX(16px)}}
+.spin{animation:fsp var(--s) infinite linear;transform-box:fill-box;transform-origin:center}@keyframes fsp{to{transform:rotate(360deg)}}
+.gust{animation:gust 2.2s var(--d) infinite linear}@keyframes gust{from{transform:translateX(-140px);opacity:0}40%{opacity:1}to{transform:translateX(440px);opacity:0}}
+.gx{transform-box:fill-box;transform-origin:0 50%;animation:gx 1.6s .4s both ease-in-out}@keyframes gx{from{transform:scaleX(0)}}
+.gx2{transform-box:fill-box;transform-origin:50% 50%;animation:gx 3s .6s both}.shr{transform-box:fill-box;transform-origin:50% 100%;animation:shr 3.4s .4s both}@keyframes shr{to{transform:scale(.55,.12);opacity:.3}}
+.dry{transform-box:fill-box;transform-origin:50% 100%;animation:dry 4s .6s both linear}@keyframes dry{to{transform:scale(.7,0)}}
+.fil{transform-box:fill-box;transform-origin:50% 100%;animation:fil .7s var(--d) both}@keyframes fil{from{transform:scaleY(0)}}.emp{transform-box:fill-box;transform-origin:50% 100%;animation:dry2 3.6s 1s both linear}@keyframes dry2{to{transform:scaleY(0)}}
+.dr{stroke-dasharray:1;animation:dr 1.2s 1.4s both}@keyframes dr{from{stroke-dashoffset:1}}.pol{animation:pol 1.2s .3s both}@keyframes pol{50%{transform:translate(28px,-46px)}to{transform:translate(50px,-22px)}}
+.gone{animation:gone 2.4s var(--d) both}@keyframes gone{40%{opacity:1;transform:translateY(20px)}to{opacity:0;transform:translateY(60px)}}
+.roll{animation:none}.jet{animation:jet 1.2s var(--d) infinite linear}@keyframes jet{from{transform:translate(-20px,-76px)}to{transform:translate(82px,40px)}}
+.fall{animation:fall 1.5s var(--d) infinite linear}@keyframes fall{to{transform:translate(50px,94px)}}.fly{animation:fly 1.5s var(--d) infinite linear}@keyframes fly{to{transform:translate(270px,-10px);opacity:0}}
+.flood{animation:flood 4s infinite alternate ease-in-out}@keyframes flood{from{transform:translateY(46px)}to{transform:translateY(-14px)}}.mtn{animation:mtn 4s infinite alternate ease-in-out}@keyframes mtn{from{transform:translateY(60px)}to{transform:none}}
+.tide{animation:tide 8s infinite}@keyframes tide{0%,30%{transform:none}65%,100%{transform:translateY(88px)}}.tideboat{transform-box:fill-box;transform-origin:center;animation:tideb 8s infinite}@keyframes tideb{0%,10%{transform:translateX(-260px)}32%{transform:none}65%,100%{transform:translateY(58px) rotate(24deg)}}.t1{animation:t1 8s infinite}@keyframes t1{0%,42%{opacity:1}46%,100%{opacity:0}}.t2{animation:t2 8s infinite}@keyframes t2{0%,50%{opacity:0}56%,100%{opacity:1}}
+.fl{display:flex;height:100%;align-items:center;justify-content:center;gap:.35em;padding:0 .5em;background:linear-gradient(#dff3ff,#fffdf4)}.fc{flex:1 1 0;max-width:8.6em;min-width:0;background:#fff;border:.18em solid #4a90d9;border-radius:.8em;padding:.6em .25em;animation:fin .5s var(--d) both}.fc b{display:block;font-size:2.3em;line-height:1.25;white-space:nowrap}.fc span{display:block;font-size:1.12em;line-height:1.2;min-height:2.4em}.ar{color:#ff7a1a;font-style:normal;font-size:1.5em;animation:fin .4s var(--d) both}.fl.n5 .fc span{font-size:1em}.fl.n5 .ar{font-size:1em}.fl.n5 .fc b{font-size:1.9em}
+.vs{display:flex;height:100%;gap:.5em;padding:.6em}.vc{flex:1;border-radius:.8em;padding:.4em;background:#e2f7e5;min-width:0}.vc.c1{background:#ffe9d6}.vc.c2{background:#e8e2ff}.vc h5{font-size:1.2em;font-weight:900;margin:.1em 0 .4em;line-height:1.15}.vi{background:#fff;border-radius:.5em;padding:.3em .2em;margin-top:.4em;font-size:1.22em;line-height:1.2;animation:fmvh .5s var(--d) both}@keyframes fmvh{from{transform:translateY(-1.6em);opacity:0}}
+.se{height:100%;display:flex;flex-direction:column;justify-content:center;gap:.6em;padding:0 1.2em;background:linear-gradient(#fff6d8,#fffdf4)}.se .ic{font-size:2.6em;line-height:1.1}.phim .se p{font-size:1.65em!important;font-weight:900!important;line-height:1.35!important}.se em{font-style:normal;color:#1f8a3c;font-size:1.35em;animation:fin .5s var(--d) both}mark{color:inherit;background:linear-gradient(#ffe04a,#ffe04a) no-repeat 0 0/100% 100%;border-radius:.25em;padding:0 .2em;animation:mk .6s var(--d) both}mark.m2{background-image:linear-gradient(#ffb3d1,#ffb3d1)}@keyframes mk{from{background-size:0 100%}}
+.gr{display:grid;height:100%;grid-template-columns:repeat(3,1fr);gap:.5em;padding:.6em;background:#eaf6ff}.gr.n2,.gr.n4{grid-template-columns:1fr 1fr}.gc{position:relative;background:#fff;border:.18em solid #6fc77f;border-radius:.7em;display:flex;flex-direction:column;justify-content:center;animation:fin .5s var(--d) both;min-width:0}.gc.no{border-color:#e88}.gc b{font-size:2em;line-height:1.2}.gc span{font-size:1.1em;line-height:1.15;padding:0 .2em}.gc u{position:absolute;right:.2em;top:.1em;text-decoration:none;font-size:1.2em}
+.tl{display:flex;height:100%;align-items:center;justify-content:space-around;position:relative;background:linear-gradient(#fff6d8,#fffdf4);padding:0 .4em}.tl hr{position:absolute;left:4%;right:4%;top:51%;height:.3em;border:0;background:#c9780a;border-radius:1em}.tl div{flex:1;position:relative;display:flex;flex-direction:column;align-items:center;animation:fin .5s var(--d) both}.tl b{font-size:2.4em;line-height:1.3}.tl i{width:1.1em;height:1.1em;border-radius:50%;background:#e02060;border:.2em solid #fff;margin:.2em}.tl strong{font-size:1.6em;color:#b51d1d;line-height:1.1}.tl span{font-size:1.1em;line-height:1.15;min-height:2.3em}
+.bm{display:grid;gap:9px;justify-items:center}.bm>span{font-size:64px;line-height:1.1}.bm h3{font-size:25px;line-height:1.3;color:#fff}.bm h3.ok{color:#8dff9d}.bm p{font-size:19px;line-height:1.45;font-weight:600;max-width:680px}.bm .btn{width:min(560px,100%);font-size:19px}.bm .try{background:rgba(255,224,74,.16);border-radius:12px;padding:10px 16px;color:#ffe89a}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;text-align:left}.sg>*{background:rgba(255,255,255,.1);border-radius:12px;padding:8px 11px;font-weight:700;font-size:15px;line-height:1.3;color:#fff;text-align:left;display:flex;gap:8px;align-items:center}.sg i{font-style:normal;font-size:26px}.sg div{opacity:.55}.sg button{background:rgba(79,184,255,.35)}
+.fr{display:flex;gap:18px;align-items:center;text-align:left}.fr h3{font-size:21px;margin:4px 0 8px;color:#ffe89a}.fr p{font-size:18px;line-height:1.4;font-weight:600}.ft button{font-size:22px}
 @media(max-width:900px),(max-height:520px){
+ .bm{gap:5px}.bm>span{font-size:34px}.bm h3{font-size:17px}.bm p{font-size:14px;line-height:1.35}.bm .btn{font-size:14px;padding:6px 12px}.bm .try{padding:6px 11px}.sg{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:5px}.sg>*{font-size:12px;padding:5px 8px}.sg i{font-size:20px}
+ .phim{--f:min(320px,calc(44*var(--vw)))}#ex.film{gap:0 12px}#aFig{--f:150px;margin:0 8px 0 0}.fr{gap:10px}.fr h3{font-size:15px;margin:2px 0 4px}.fr p{font-size:14px;line-height:1.3}.ft button{font-size:16px}
  #map{width:92px;height:92px}#quest{top:112px;font-size:12px;max-width:170px;padding:5px 9px}#score{font-size:18px;padding:5px 11px}#score small{font-size:14px}#combo{top:58px;font-size:18px}
  #gems div{width:34px;height:34px;font-size:18px}#ask{width:min(640px,calc(calc(100*var(--vw)) - 250px));padding:6px 12px 8px}#ask .top{font-size:11px}#ask h2{font-size:16px}#ask .step{font-size:16px}#ask .tip{display:none}
  .asking #ask{width:calc(calc(100*var(--vw)) - 300px)}#toast{font-size:15px;padding:7px 14px}.pop{font-size:34px}
@@ -165,8 +203,8 @@ input[type=range]{width:150px;vertical-align:middle}
   <div id="bossbar" class="hide">🐲 RỒNG QUÊN BÀI<div class="bar"><div></div></div></div>
   <div id="gems" class="panel"></div>
   <div id="corner"><button id="bMenu" title="Tạm dừng">⏸️</button><button id="bRep" title="Nghe lại">🔊</button><button id="bHint" title="Gợi ý: 10 xu">💡</button></div>
-  <div id="ask" class="panel hide"><div class="top"><span id="aSrc"></span><span id="aNo"></span></div><h2 id="aQ"></h2><div class="step" id="aStep"></div><div class="tip" id="aTip"></div></div>
-  <div id="ex" class="panel hide"><h3></h3><div class="pic"></div><div class="ans"></div><p></p><div class="src"></div><div id="news" class="hide"></div><div class="go"></div></div>
+  <div id="ask" class="panel hide"><div id="aFig" class="phim hide"></div><div class="top"><span id="aSrc"></span><span id="aNo"></span></div><h2 id="aQ"></h2><div class="step" id="aStep"></div><div class="tip" id="aTip"></div></div>
+  <div id="ex" class="panel hide"><h3></h3><div id="exf" class="phim"></div><div class="pic"></div><div class="ans"></div><p id="exp"></p><div class="src"></div><div id="news" class="hide"></div><div class="go"></div></div>
   <div id="toast" class="panel"></div>
   <button id="bGo" title="Dẫn đường (G)">🧭</button>
   <div id="touch" class="hide"><div id="stick"><div></div></div><button class="tb" id="tJump" style="right:26px;bottom:90px">⬆️</button><button class="tb" id="tPlace" style="right:112px;bottom:52px;width:60px;height:60px">🧱</button></div>
@@ -175,7 +213,7 @@ input[type=range]{width:150px;vertical-align:middle}
   <h1>ĐẢO<br>TRI THỨC</h1>
   <h2>🍞 Bánh Mỳ và hành trình phá đảo 🐲</h2>
   <button class="panel" id="now"></button>
-  <div class="row"><button class="btn" id="bPlay" disabled>Đang dựng đảo…</button><button class="btn b2" id="bPick">📚 Chọn môn</button><button class="btn b2" id="bCal">📅 Chuyên cần</button><button class="btn b2 hide" id="bCode">🔑 Nhập mã số</button><button class="btn b2 hide" id="bRank">🏆 Xếp hạng</button><button class="btn b2" id="bGuide">❓ Cách chơi</button><button class="btn b2" id="bBook">📒 Sổ tay</button></div>
+  <div class="row"><button class="btn" id="bPlay" disabled>Đang dựng đảo…</button><button class="btn b2" id="bPick">📚 Chọn môn</button><button class="btn b2" id="bCal">📅 Chuyên cần</button><button class="btn b2 hide" id="bCode">🔑 Nhập mã số</button><button class="btn b2 hide" id="bRank">🏆 Xếp hạng</button><button class="btn b2" id="bFilm">🎬 Rạp phim</button><button class="btn b2" id="bGuide">❓ Cách chơi</button><button class="btn b2" id="bBook">📒 Sổ tay</button></div>
   <div class="panel keys" id="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> đi &nbsp; <kbd>Chuột</kbd> nhìn &nbsp; <kbd>Space</kbd> nhảy &nbsp; <kbd>Shift</kbd> chạy nhanh<br><kbd>Chuột trái</kbd> đập khối / chọn đáp án &nbsp; <kbd>Chuột phải</kbd> đặt khối &nbsp; <kbd>L</kbd> nghe lại &nbsp; <kbd>H</kbd> gợi ý &nbsp; <kbd>R</kbd> về giữa đảo</div>
 </div>
 <div id="win" class="scr hide" style="background:rgba(20,14,60,.55)">
@@ -186,12 +224,15 @@ input[type=range]{width:150px;vertical-align:middle}
 <div id="fade"></div>
 </div>
 <script src="js/three.min.js"></script>
-<script src="js/packs.js?v=4"></script>
+<script src="js/packs.js?v=5"></script>
 <script src="js/questions.js?v=4"></script>
 <script src="js/khoa.js?v=6"></script>
-<script src="js/profile.js?v=6"></script>
+<script src="js/profile.js?v=7"></script>
+<script src="js/minh_hoa.js?v=1"></script>
+<script src="js/vi_sao.js?v=1"></script>
+<script src="js/bi_mat.js?v=1"></script>
 <script src="js/audio.js?v=4"></script>
 <script src="js/world.js?v=4"></script>
-<script src="js/game.js?v=7"></script>
+<script src="js/game.js?v=8"></script>
 </body>
 </html>

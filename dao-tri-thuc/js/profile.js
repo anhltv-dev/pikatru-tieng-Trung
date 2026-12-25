@@ -37,8 +37,10 @@ var Mi = (function () {
   }
   // {date: {device: amount}}, amounts only grow
   function mergeDays(a, b) { var o = {}; keys(a, b).forEach(function (d) { var x = (a || {})[d] || {}, y = (b || {})[d] || {}; o[d] = {}; keys(x, y).forEach(function (k) { o[d][k] = Math.max(num(x[k]), num(y[k])); }); }); return o; }
+  // secrets found: {id: day}; the earlier day wins
+  function mergeFound(a, b) { var o = {}; keys(a, b).forEach(function (k) { var x = (a || {})[k], y = (b || {})[k]; o[k] = x && y ? (x < y ? x : y) : x || y; }); return o; }
   function merge(a, b) {
-    var o = { v: 1, xu: newest(a.xu, b.xu), off: newest(a.off, b.off), me: newest(a.me, b.me), days: mergeDays(a.days, b.days), pts: mergeDays(a.pts, b.pts), packs: {} };
+    var o = { v: 1, xu: newest(a.xu, b.xu), off: newest(a.off, b.off), me: newest(a.me, b.me), days: mergeDays(a.days, b.days), pts: mergeDays(a.pts, b.pts), bm: mergeFound(a.bm, b.bm), packs: {} };
     keys(a.packs, b.packs).forEach(function (k) { o.packs[k] = mergePack((a.packs || {})[k], (b.packs || {})[k]); });
     return o;
   }
@@ -59,6 +61,8 @@ var Mi = (function () {
   function me(k) { return D.me && D.me[k] ? D.me[k].v : ''; }
   function setMe(nick, ani) { D.me = D.me || {}; [['n', cut(nick)], ['a', ani]].forEach(function (x) { if (me(x[0]) !== x[1]) D.me[x[0]] = { v: x[1], n: num((D.me[x[0]] || {}).n) + 1 }; }); store(); }
   function cut(t) { return Array.from(String(t || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 12).join(''); }
+  function found(id) { return (D.bm || {})[id] || ''; }
+  function find(id) { D.bm = D.bm || {}; if (!D.bm[id]) D.bm[id] = today(); store(); }
   function owned(id) { var g = GIFTS.filter(function (k) { return k.id === id; })[0]; return stamps() >= g.d; }
   function isOff(id) { return !!(D.off[id] && D.off[id].v); }
   function toggle(id) { D.off[id] = { v: isOff(id) ? 0 : 1, n: num((D.off[id] || {}).n) + 1 }; store(); }
@@ -186,6 +190,6 @@ var Mi = (function () {
   }
   if (typeof window !== 'undefined') start();
   return { GOAL: GOAL, hooks: hooks, view: view, open: open, put: put, fill: fill, pack: function (m, k) { return m.packs[k]; }, sync: sync, code: code, setCode: setCode, leave: leave, played: played, setAside: setAside, earn: earn, me: me, setMe: setMe, cut: cut, seat: function () { return seat; }, group: group, board: board, rank: rank, span: span, info: function () { return info; },
-    today: today, dstr: dstr, dayN: dayN, stamps: stamps, answered: answered, owned: owned, has: function (id) { return owned(id) && !isOff(id); }, toggle: toggle, merge: merge };
+    today: today, dstr: dstr, dayN: dayN, stamps: stamps, answered: answered, found: found, find: find, owned: owned, has: function (id) { return owned(id) && !isOff(id); }, toggle: toggle, merge: merge };
 })();
 if (typeof module !== 'undefined') module.exports = Mi;
