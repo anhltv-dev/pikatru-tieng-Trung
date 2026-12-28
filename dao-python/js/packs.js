@@ -2,7 +2,7 @@
 // A land with more than 15 questions plays 12 per run; every restart after a win brings the next 12 (runOf in js/game.js).
 // subjects: n = number of questions, lands = number of lands used (both checked by cong-cu/kiem_tra_cau_hoi.js)
 var PACKS = [
-  { id: '2026-12-tin-hoc-10', title: 'Ôn thi Tin học học kì 1', v: 2,
+  { id: '2026-12-tin-hoc-10', title: 'Ôn thi Tin học học kì 1', v: 3,
     subjects: [{ name: 'Tin học', icon: '🐍', n: 117, lands: 6 }] }
 ];
 // current choice: PICK.pack = catalog entry, PICK.subject = '' (whole round) or one subject name

@@ -369,15 +369,23 @@
     g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(0, 0, w, 14); g.fillRect(0, 0, 14, h); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, h - 14, w, 14); g.fillRect(w - 14, 0, 14, h);
     g.fillStyle = st === 'off' ? '#c9ccd8' : '#fffdf4'; g.fillRect(26, 26, w - 52, h - 52); if (st === 'read') { g.fillStyle = '#fff2a6'; g.fillRect(26, 26, w - 52, h - 52); }
     g.fillStyle = st === 'off' ? '#6a6f86' : b.col; g.fillRect(26, 26, 74, 74); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 54px "Segoe UI",system-ui,sans-serif'; g.fillText(st === 'off' ? '✕' : st === 'ok' ? '✓' : b.let, 63, 65);
-    var fs = 62, L; do { g.font = b.mono ? '700 ' + fs + 'px Consolas,"Cascadia Mono","Courier New",monospace' : '800 ' + fs + 'px "Segoe UI",system-ui,sans-serif'; L = wrap(g, b.text, 470); fs -= 3; } while (fs > 22 && (L.length * fs * 1.24 > 250 || L.some(function (x) { return g.measureText(x).width > 480; })));
-    g.fillStyle = st === 'off' ? '#7b8096' : '#1d2350'; var lh = (fs + 3) * 1.2; L.forEach(function (x, i) { g.fillText(x, 352, h / 2 + (i - (L.length - 1) / 2) * lh); }); b.tx.needsUpdate = true;
+    var fs = 62, L; do { g.font = b.mono ? '700 ' + fs + 'px Consolas,"Cascadia Mono","Courier New",monospace' : '800 ' + fs + 'px "Segoe UI",system-ui,sans-serif'; L = b.raw ? b.text.split('\n') : [].concat.apply([], b.text.split('\n').map(function (x) { return wrap(g, x, 470); })); fs -= 3; } while (fs > 22 && (L.length * fs * 1.24 > 250 || L.some(function (x) { return g.measureText(x).width > 480; })));
+    g.fillStyle = st === 'off' ? '#7b8096' : '#1d2350'; var lh = (fs + 3) * 1.2; if (b.raw && L.length > 1) { g.textAlign = 'left'; var x0 = 352 - Math.max.apply(null, L.map(function (x) { return g.measureText(x).width; })) / 2; }
+    L.forEach(function (x, i) { g.fillText(x, x0 === undefined ? 352 : x0, h / 2 + (i - (L.length - 1) / 2) * lh); }); b.tx.needsUpdate = true;
   }
-  function clearBoards() { show($('paper'), false); boards.forEach(function (b) { scene.remove(b.m); b.tx.dispose(); }); boards = []; }
+  function clearBoards() { boards.forEach(function (b) { scene.remove(b.m); b.tx.dispose(); }); boards = []; }
   // spot = {x,y,z,yaw}: where the player stands while answering
   // the "why" version of a question: same id for the statistics, own voice clips (<id>w_...)
   var lastDeep = {};
   function deep(id) { var v = VISAO[id], b = QS[id]; return v ? { id: id, vid: id + 'w', deep: true, type: 'one', zone: b.zone, src: '+', q: v[0], opts: [[v[1], 1], [v[2], 0, v[3]], [v[4], 0, v[5]]], ex: v[6], pic: b.pic, code: v[7] || '', mono: !!(v[7] && b.mono) } : b; }
   function vid(q) { return q.vid || q.id; }
+  // a tall question panel (long program on a phone) must not cover the blocks: look up a little, and move the blocks back when they no longer fit below it
+  function fitBoards(dist, mid, half, fx, fz) {
+    var f = VH / 2 / Math.tan(36 * Math.PI / 180), low = $('ask').offsetTop + $('ask').offsetHeight + 10, d = dist, h;
+    for (var i = 0; i < 40; i++, d *= 1.03) { h = Math.max(glide.h1, Math.atan((mid + half - 1.62) / d) - Math.atan((VH / 2 - low) / f)); if (VH / 2 + f * Math.tan(h - Math.atan((mid - half - 1.62) / d)) < VH - 6) break; }
+    glide.h1 = h; boards.forEach(function (b) { b.home.x += fx * (d - dist); b.home.z += fz * (d - dist); });
+  }
+  function optText(q, i) { var t = q.opts[i][0]; return q.form ? t.replace(/^[A-D]\. /, '').trim() : t; }   // exam options carry their own A. B. C. D., the blocks have letters already
   function ask(id, spot, why) {
     var again = S.stat[id] && S.stat[id].again, dp = lastDeep[id] = !QS[id].form && !!(why || (again ? !lastDeep[id] : mode === 'boss')), q = dp ? deep(id) : QS[id], n = q.opts.length, order = q.opts.map(function (o, i) { return i; }); if (!q.fixed) order = shuffle(order);
     clearBoards(); state = 'ask'; document.exitPointerLock && 0; cur = { q: q, missed: false, step: 0, found: 0, need: q.type === 'multi' ? q.opts.filter(function (o) { return o[1]; }).length : 1, spot: spot, t0: T, lock: false };
@@ -388,25 +396,13 @@
       var cv = document.createElement('canvas'); cv.width = 640; cv.height = 320; var tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
       var row = Math.floor(k / cols), inRow = row === rows - 1 ? n - row * cols : cols, u = (k % cols - (inRow - 1) / 2) * (bw + gap), v = ((rows - 1) / 2 - row) * (bh + gap);
       var side = new THREE.MeshLambertMaterial({ color: BCOL[k] }), m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, .5), [side, side, side, side, new THREE.MeshBasicMaterial({ map: tx, fog: false }), side]);
-      var b = { m: m, cv: cv, tx: tx, col: BCOL[k], let: LET[k], text: q.opts[oi][0], mono: !!q.mono, oi: oi, on: true, home: new V3(spot.x + fx * dist + rx * u, spot.y + mid + v, spot.z + fz * dist + rz * u), shake: 0, k: k }; m.rotation.y = spot.yaw; m.userData.b = b; m.position.copy(b.home); m.position.y += 9 + k; m.visible = !q.form; drawBoard(b); scene.add(m); boards.push(b);
+      var b = { m: m, cv: cv, tx: tx, col: BCOL[k], let: LET[k], text: optText(q, oi), mono: !!q.mono, raw: !!(q.form && q.mono), oi: oi, on: true, home: new V3(spot.x + fx * dist + rx * u, spot.y + mid + v, spot.z + fz * dist + rz * u), shake: 0, k: k }; m.rotation.y = spot.yaw; m.userData.b = b; m.position.copy(b.home); m.position.y += 9 + k; drawBoard(b); scene.add(m); boards.push(b);
     });
     W.labels.forEach(function (l) { l.visible = false; });
-    show($('ask'), !q.form); if (q.form) paper(); show($('ex'), false); $('aQ').textContent = q.q; $('aCode').textContent = q.code || ''; show($('aCode'), !!q.code); $('ask').classList.toggle('hc', !!q.code); var fig = q.deep ? '' : Film.still(q.id); $('aFig').innerHTML = fig; show($('aFig'), !!fig); $('aSrc').textContent = q.src === '+' ? '🌟 Câu hiểu sâu · ' + q.zone.subject : '📘 ' + q.src.replace(/^[A-Z]+(?= )/, q.zone.subject); $('aNo').textContent = sess.label();
-    $('aTip').innerHTML = (TOUCH ? 'Chạm vào khối đáp án đúng' : 'Ngắm rồi <b>bấm chuột</b> để đập khối đáp án, hoặc bấm phím số 1–' + n + ' · <b>H</b> gợi ý (10 xu)'); stepText();
+    show($('ask'), true); show($('ex'), false); $('aQ').textContent = q.q; $('aCode').textContent = q.code || ''; show($('aCode'), !!q.code); $('ask').classList.toggle('hc', !!q.code); $('ask').classList.toggle('lc', (q.code || '').split('\n').length > 4); var fig = q.deep ? '' : Film.still(q.id); $('aFig').innerHTML = fig; show($('aFig'), !!fig); $('aSrc').textContent = q.src === '+' ? '🌟 Câu hiểu sâu · ' + q.zone.subject : '📘 ' + q.src.replace(/^[A-Z]+(?= )/, q.zone.subject); $('aNo').textContent = sess.label();
+    $('aTip').innerHTML = (TOUCH ? 'Chạm vào khối đáp án đúng' : 'Ngắm rồi <b>bấm chuột</b> để đập khối đáp án, hoặc bấm phím số 1–' + n + ' · <b>H</b> gợi ý (10 xu)'); stepText(); fitBoards(dist, mid, (rows * bh + (rows - 1) * gap) / 2, fx, fz);
     readAloud(again); Sound.fx('pop');
   }
-  // practice-exam question: shown whole on an exam sheet; pick a circle, then press the answer button (the hidden 3D boards keep the game logic)
-  function paper() {
-    var q = cur.q; cur.pick = -1; $('paper').innerHTML = '<div class="pt"><span>📝 Đề thi thử · ' + q.zone.icon + ' ' + q.zone.name + '</span><span>' + sess.label() + '</span></div>' + Phieu.html(q) + '<div class="fe"><button class="fb" id="pGo" disabled>Trả lời</button><span>' + (TOUCH ? '' : 'Phím 1–4 để chọn, Enter để trả lời') + '</span></div>';
-    show($('paper'), true); $('paper').scrollTop = 0; if (locked()) unlock();
-  }
-  function paperDraw() {
-    if (!cur || !cur.q.form) return; [].forEach.call($('paper').querySelectorAll('.fo'), function (o, i) { var b = boards[i], right = cur.lock && cur.q.opts[i][1]; o.classList.toggle('on', cur.pick === i); o.classList.toggle('ok', !!right); o.classList.toggle('no', !b.on && !right); o.disabled = cur.lock || !b.on; });
-    $('pGo').disabled = cur.lock || cur.pick < 0;
-  }
-  function pickOpt(i) { if (state !== 'ask' || cur.lock || paused || !boards[i] || !boards[i].on) return; cur.pick = i; Sound.fx('pop'); paperDraw(); }
-  function answer() { if (state !== 'ask' || paused || !cur.q.form || cur.pick < 0) return; var b = boards[cur.pick]; choose(b); }
-  $('paper').onclick = function (e) { Sound.init(); var o = e.target.closest('button'); if (!o) return; if (o.id === 'pGo') answer(); else if (o.dataset.o) pickOpt(+o.dataset.o); };
   // full mock exam; from = 'title' | 'pause' | 'win'
   function mock(from) {
     Sound.stopVoice(); if (from === 'pause') show($('menu'), false); var qs = Object.keys(QS).map(function (i) { return QS[i]; }).filter(function (q) { return q.form; }).sort(function (a, b) { return a.form - b.form; });
@@ -438,8 +434,8 @@
   function add(n) { Mi.earn(n); S.score = Math.max(0, S.score + n); pop((n > 0 ? '+' : '−') + Math.abs(n), n > 0 ? '#8dff9d' : '#ffb14a'); hud(); }
   function wrong(b) {
     var q = cur.q; cur.missed = true; combo = 0; Sound.setCombo(0); Sound.fx('bad'); add(mode === 'boss' ? -15 : -10); flash('rgba(255,120,40,.75)'); b.shake = .5; var i = Math.floor(Math.random() * CHEER.length);
-    if (q.type !== 'seq') { b.on = false; drawBoard(b, 'off'); } if (q.form) { cur.pick = -1; paperDraw(); var why = document.createElement('p'); why.className = 'fa'; why.textContent = '💪 ' + CHEER[i] + ' ' + q.opts[b.oi][2]; $('paper').querySelectorAll('.fo')[b.oi].after(why); why.scrollIntoView({ block: 'nearest' }); }
-    if (!q.form) toast('💪 ' + CHEER[i] + (q.opts[b.oi][2] ? '<br><span style="font-size:.86em;color:#ffe89a">' + b.let + ': ' + q.opts[b.oi][2] + '</span>' : q.type === 'seq' ? '<br><span style="font-size:.86em;color:#ffe89a">Khối này chưa phải lúc này đâu.</span>' : ''), 5200); Sound.say('cheer' + i); if (mode === 'boss') boss.attack();
+    if (q.type !== 'seq') { b.on = false; drawBoard(b, 'off'); }
+    toast('💪 ' + CHEER[i] + (q.opts[b.oi][2] ? '<br><span style="font-size:.86em;color:#ffe89a">' + b.let + ': ' + q.opts[b.oi][2] + '</span>' : q.type === 'seq' ? '<br><span style="font-size:.86em;color:#ffe89a">Khối này chưa phải lúc này đâu.</span>' : ''), 5200); Sound.say('cheer' + i); if (mode === 'boss') boss.attack();
   }
   function finish() {
     var q = cur.q, ok = !cur.missed, st = S.stat[q.id] = S.stat[q.id] || { r: 0, w: 0 }; cur.lock = true;
@@ -448,23 +444,23 @@
     var td = Mi.today(), fixed = ok && (st.fix || (st.fix === undefined && st.w)) && st.wd !== td; if (!ok) { st.fix = 1; st.wd = td; } else if (fixed) st.fix = 0;
     cur.xu = ok ? fixed ? 4 : 2 : 0; cur.fixed = fixed; S.xu += cur.xu; cur.news = Mi.answered();
     var n = ok ? 100 + Math.min(combo - 1, 5) * 20 : 50; Sound.setCombo(combo); add(n); Sound.fx('good'); bot.cheer = 2; $('toast').classList.remove('on'); flash('rgba(90,255,140,.6)'); burst(cam.position.x - Math.sin(P.yaw) * 5, cam.position.y + 2, cam.position.z - Math.cos(P.yaw) * 5, 60, CONF, 7, .16, 1.5, 7);
-    boards.forEach(function (b) { if (b.on) scene.remove(b.m); }); paperDraw(); sess.answered(q.id, ok); save(); hud();
+    boards.forEach(function (b) { if (b.on) scene.remove(b.m); }); sess.answered(q.id, ok); save(); hud();
     var c = cur; setTimeout(function () { explain(q, ok, n, c); }, mode === 'boss' ? 1500 : 650); if (mode === 'boss') boss.hurt(ok);
   }
   function explain(q, ok, n, c) {
-    if (cur !== c) return; state = 'explain'; show($('ask'), false); show($('paper'), false); var e = $('ex'), i = Math.floor(Math.random() * PRAISE.length), k = e.querySelectorAll('h3,.pic,.ans,#exp,.src,.go'), fid = Film.has(vid(q)) ? vid(q) : q.id, film = Film.has(fid); show(e, true); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; e.classList.toggle('film', film); if (film) Film.play($('exf'), fid); else $('exf').innerHTML = '';
+    if (cur !== c) return; state = 'explain'; show($('ask'), false); var e = $('ex'), i = Math.floor(Math.random() * PRAISE.length), k = e.querySelectorAll('h3,.pic,.ans,#exp,.src,.go'), fid = Film.has(vid(q)) ? vid(q) : q.id, film = Film.has(fid); show(e, true); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; e.classList.toggle('film', film); if (film) Film.play($('exf'), fid); else $('exf').innerHTML = '';
     k[0].textContent = ok ? '🎉 ' + PRAISE[i] : '👏 Làm được rồi! Câu này sẽ gặp lại để nhớ kĩ hơn nhé!'; k[1].innerHTML = q.pic.split(/\s+/).map(function (s, j) { return '<span style="animation-delay:' + (.15 + j * .16) + 's">' + s.replace(/</g, '&lt;') + '</span>'; }).join('');
-    k[2].textContent = '✅ ' + (q.type === 'seq' ? q.steps.map(function (s) { return q.opts[s[1]][0]; }).join(' → ') : q.opts.filter(function (o) { return o[1]; }).map(function (o) { return o[0]; }).join(' · ')); k[3].textContent = '💡 ' + q.ex; k[4].textContent = ok ? '+' + n + ' điểm' + (combo > 1 ? ' · liên hoàn x' + combo : '') : '+50 điểm vì không bỏ cuộc'; if (c.xu) k[4].textContent += c.fixed ? ' · 🟡 +' + c.xu + ' xu gấp đôi vì đã nhớ câu từng sai!' : ' · 🟡 +' + c.xu + ' xu';
+    k[2].textContent = '✅ ' + (q.type === 'seq' ? q.steps.map(function (s) { return q.opts[s[1]][0]; }).join(' → ') : q.opts.map(function (o, i) { return o[1] ? optText(q, i) : ''; }).filter(Boolean).join(' · ')); k[3].textContent = '💡 ' + q.ex; k[4].textContent = ok ? '+' + n + ' điểm' + (combo > 1 ? ' · liên hoàn x' + combo : '') : '+50 điểm vì không bỏ cuộc'; if (c.xu) k[4].textContent += c.fixed ? ' · 🟡 +' + c.xu + ' xu gấp đôi vì đã nhớ câu từng sai!' : ' · 🟡 +' + c.xu + ' xu';
     show($('news'), !!c.news); if (c.news) { $('news').textContent = '🐍 Đủ ' + Mi.GOAL + ' câu hôm nay! Mun có ' + c.news.n + ' dấu chuyên cần.' + (c.news.gift ? ' 🎁 Mở quà: ' + c.news.gift.icon + ' ' + c.news.gift.t + '!' : ''); Sound.fx('gem'); bot.cheer = 4; }
     k[5].textContent = TOUCH ? '👉 Chạm để đi tiếp' : '👉 Bấm chuột hoặc Space để đi tiếp'; k[5].classList.remove('on'); c.ready = false; setTimeout(function () { c.ready = true; k[5].classList.add('on'); }, 1500);
     if (ok) Sound.say('praise' + i, vid(q) + '_e'); else Sound.say(vid(q) + '_e');
   }
-  function next() { if (state !== 'explain' || !cur || !cur.ready) return; Sound.stopVoice(); clearInterval($('exf')._film); show($('ex'), false); clearBoards(); cur = null; sess.next(); if (!locked() && !paused) lock(); }
+  function next() { if (state !== 'explain' || !cur || !cur.ready) return; Sound.stopVoice(); clearInterval($('exf')._film); show($('ex'), false); clearBoards(); cur = null; sess.next(); }
   function endSession() { document.body.classList.remove('asking'); state = 'play'; cur = null; sess = null; glide = null; clearBoards(); show($('ask'), false); show($('ex'), false); W.labels.forEach(function (l) { l.visible = true; }); refreshWorld(); save(); turnT = 1.6; }
   function hint() {
     if (state !== 'ask' || cur.lock) return; if (S.xu < 10) return toast('💡 Gợi ý cần 10 xu. Nhặt thêm xu vàng trên đảo nhé!'); var q = cur.q, bad = q.type === 'seq' ? null : rand(boards.filter(function (b) { return b.on && !q.opts[b.oi][1]; }));
     if (q.type === 'seq') { var b = boards.filter(function (b) { return b.oi === q.steps[cur.step][1]; })[0]; b.shake = .8; drawBoard(b, 'read'); setTimeout(function () { if (b.on) drawBoard(b); }, 1500); } else if (bad) { bad.on = false; drawBoard(bad, 'off'); } else return toast('Các khối còn lại đều đúng rồi, đập thôi!');
-    S.xu -= 10; if (cur.pick >= 0 && !boards[cur.pick].on) cur.pick = -1; paperDraw(); Sound.fx('coin'); hud(); toast(q.type === 'seq' ? '💡 Khối đang sáng lên là đáp án của bước này!' : '💡 Một đáp án sai đã bị loại!');
+    S.xu -= 10; Sound.fx('coin'); hud(); toast(q.type === 'seq' ? '💡 Khối đang sáng lên là đáp án của bước này!' : '💡 Một đáp án sai đã bị loại!');
   }
 
   function startZone(i) {
@@ -550,7 +546,7 @@
     bookFrom = from; function r(i, t) { return '<div><b class="gi">' + i + '</b><span>' + t + '</span></div>'; }
     var ctl = TOUCH ? r('🕹️', '<b>Đi:</b> kéo vòng tròn bên trái') + r('👆', '<b>Nhìn quanh:</b> vuốt ở nửa màn hình bên phải') + r('🧭', '<b>Lạc đường?</b> Chạm nút la bàn, Rô-bốt dẫn đi tới nơi') + r('⬆️', '<b>Nhảy:</b> nút mũi tên lên') + r('⛏️', '<b>Đập khối, chọn đáp án:</b> chạm vào khối') + r('🧱', '<b>Đặt khối:</b> nút viên gạch') + r('📱', 'Cầm <b>ngang</b> điện thoại để chơi')
       : r('🚶', '<b>Đi:</b> <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> &nbsp;<b>Chạy:</b> giữ <kbd>Shift</kbd>') + r('👀', '<b>Nhìn quanh:</b> di chuột') + r('🧭', '<b>Lạc đường?</b> bấm <kbd>G</kbd>, Rô-bốt dẫn đi tới nơi') + r('⬆️', '<b>Nhảy:</b> <kbd>Space</kbd>') + r('⛏️', '<b>Đập khối, chọn đáp án:</b> chuột trái, hoặc phím <kbd>1</kbd>–<kbd>6</kbd>') + r('🧱', '<b>Đặt khối:</b> chuột phải') + r('🏝️', '<b>Về giữa đảo:</b> <kbd>R</kbd> &nbsp;<b>Tạm nghỉ:</b> <kbd>Esc</kbd>');
-    menu('<h2>❓ Cách chơi</h2><div class="gd"><h3>🎯 Nhiệm vụ phá đảo</h3>' + r('1', 'Đi theo <b>mũi tên vàng trên đất</b> tới <b>cột sáng</b> có viên pha lê.') + r('2', 'Đọc câu hỏi và đoạn code, rồi <b>đập đúng khối đáp án</b>.') + r('📝', 'Có câu hiện thành <b>phiếu thi</b> giống đề thật: chọn một ô tròn rồi bấm <b>Trả lời</b>.') + r('3', 'Xong 3 trạm của một vùng thì nhận <b>1 viên ngọc</b>.') + r('4', 'Đủ <b>' + NG + ' viên ngọc</b>, vào cổng ở giữa đảo để diệt <b>Rắn Bug</b>!')
+    menu('<h2>❓ Cách chơi</h2><div class="gd"><h3>🎯 Nhiệm vụ phá đảo</h3>' + r('1', 'Đi theo <b>mũi tên vàng trên đất</b> tới <b>cột sáng</b> có viên pha lê.') + r('2', 'Đọc câu hỏi và đoạn code, rồi <b>đập đúng khối đáp án</b>.') + r('3', 'Xong 3 trạm của một vùng thì nhận <b>1 viên ngọc</b>.') + r('4', 'Đủ <b>' + NG + ' viên ngọc</b>, vào cổng ở giữa đảo để diệt <b>Rắn Bug</b>!')
       + '<h3>🎮 Điều khiển</h3>' + ctl + '<h3>⭐ Điểm và trợ giúp</h3>' + r('✅', 'Đúng ngay lần đầu: <b>+100 điểm</b>, đúng liên tiếp được thưởng thêm.') + r('💪', 'Sai: trừ 10 điểm, đọc gợi ý rồi thử lại. Câu đó sẽ gặp lại sau.') + r('💡', 'Bí quá? Dùng <b>10 xu vàng</b> để xin gợi ý' + (TOUCH ? ' (nút 💡).' : ' (phím <kbd>H</kbd>).')) + r('🎁', 'Trên đảo có <b>' + BIMAT.length + ' rương bí mật</b>. Rô-bốt kêu bíp bíp là rương ở gần đó!') + r('🌟', 'Cuối mỗi trạm có câu <b>thử thách</b>: hiểu vì sao thì mới trả lời được.') + r('🔊', 'Nghe đọc lại câu hỏi' + (TOUCH ? ': nút 🔊.' : ': phím <kbd>L</kbd>.'))
       + '</div><div class="row"><button class="btn" data-a="' + (from === 'start' ? 'start' : 'back') + '">' + (from === 'start' ? '▶️ Hiểu rồi, chơi thôi!' : 'Đóng') + '</button></div>'); $('menu').firstChild.scrollTop = 0;
   }
@@ -705,16 +701,16 @@
 
   // ---------- input ----------
   var cv = $('c'), lockAt = 0;
-  function lock() { if (noLock || !cv.requestPointerLock || (state === 'ask' && cur && cur.q.form)) return; lockAt = performance.now(); try { var p = cv.requestPointerLock(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
+  function lock() { if (noLock || !cv.requestPointerLock) return; lockAt = performance.now(); try { var p = cv.requestPointerLock(); if (p && p.catch) p.catch(function () { }); } catch (e) { } }
   function unlock() { if (document.pointerLockElement) document.exitPointerLock(); }
   function locked() { return document.pointerLockElement === cv; }
-  document.addEventListener('pointerlockchange', function () { if (!locked() && !noLock && !paused && !(cur && cur.q.form) && (state === 'play' || state === 'ask' || state === 'explain')) pauseMenu(); });
+  document.addEventListener('pointerlockchange', function () { if (!locked() && !noLock && !paused && (state === 'play' || state === 'ask' || state === 'explain')) pauseMenu(); });
   function look(dx, dy, k) { if (auto) return; turnT = 0; P.yaw -= dx * k; P.pitch = Math.max(-1.5, Math.min(1.5, P.pitch - dy * k)); if (cur && state === 'ask' && !glide) { var d = Math.atan2(Math.sin(P.yaw - cur.spot.yaw), Math.cos(P.yaw - cur.spot.yaw)); P.yaw = cur.spot.yaw + Math.max(-1, Math.min(1, d)); P.pitch = Math.max(-.7, Math.min(.7, P.pitch)); } }
   var ray = new THREE.Raycaster(), nd = new THREE.Vector2();
   function boardAt(x, y) { nd.set(x, y); ray.setFromCamera(nd, cam); var h = ray.intersectObjects(boards.filter(function (b) { return b.on; }).map(function (b) { return b.m; })); return h.length ? h[0].object.userData.b : null; }
   function act(x, y) {     // x,y in clip space
     if (paused) return; if (state === 'explain') return next(); P.swing = 0;
-    if (state === 'ask' && cur.q.form) return; if (state === 'ask') { var b = boardAt(x, y); if (b) choose(b); else Sound.fx('hit'); return; } if (state !== 'play') return;
+    if (state === 'ask') { var b = boardAt(x, y); if (b) choose(b); else Sound.fx('hit'); return; } if (state !== 'play') return;
     nd.set(x, y); ray.setFromCamera(nd, cam); var o = ray.ray.origin, d = ray.ray.direction;
     for (var i = 0; i < animals.length; i++) { var a = animals[i]; if (a.g.position.distanceTo(cam.position) < 4.5 && ray.ray.distanceToPoint(tv.copy(a.g.position).setY(a.g.position.y + .7)) < .8) { a.hop = .5; a.go = true; a.t = 2; Sound.fx('animal'); burst(a.x, a.g.position.y + 1.4, a.z, 8, ['#ff6b9a', '#ffb3cc'], 3, .14, .8, 3); return; } }
     var h = W.ray(o, d, 5.2); if (!h) return; Sound.fx('hit'); if (W.isProt(h.x, h.z) && h.id < W.plantId) { if (T - protT > 4) { protT = T; toast('🛡️ Khu này có phép bảo vệ. Ra bãi cỏ bên ngoài mà đào nhé!'); } return; } if (h.y < 3) return;
@@ -736,8 +732,7 @@
   addEventListener('keydown', function (e) {
     if (e.target.tagName === 'INPUT') return;
     if (e.code === 'Space' || e.code.indexOf('Arrow') === 0) e.preventDefault(); if (e.repeat) return; if (paused || state === 'title' || state === 'win') return; keys[e.code] = true;
-    var onForm = state === 'ask' && cur && cur.q.form; if (onForm && e.code === 'Enter') { e.preventDefault(); return answer(); }
-    if (e.code === 'Space' || e.code === 'Enter') next(); var m = /^(Digit|Numpad)([1-6])$/.exec(e.code); if (m && onForm) pickOpt(m[2] - 1); else if (m && state === 'ask' && boards[m[2] - 1]) choose(boards[m[2] - 1]);
+    if (e.code === 'Space' || e.code === 'Enter') next(); var m = /^(Digit|Numpad)([1-6])$/.exec(e.code); if (m && state === 'ask' && boards[m[2] - 1]) choose(boards[m[2] - 1]);
     if (e.code === 'KeyL') replay(); if (e.code === 'KeyH') hint(); if (e.code === 'KeyR' && state === 'play') { setAuto(false); goHome(); turnT = 1.6; } if (e.code === 'KeyG' && state === 'play') setAuto(!auto); if (e.code === 'KeyP' || e.code === 'Tab') { e.preventDefault(); if (locked()) unlock(); else pauseMenu(); }
   });
   addEventListener('keyup', function (e) { keys[e.code] = false; }); addEventListener('blur', function () { keys = {}; mv.x = mv.y = 0; });
@@ -768,7 +763,7 @@
     else { var bob = P.ground && state === 'play' ? Math.min(1, Math.hypot(P.v.x, P.v.z) / 5) : 0; cam.position.set(P.p.x, P.p.y + 1.62 + Math.abs(Math.sin(P.bob)) * .07 * bob, P.p.z); shake = Math.max(0, shake - dt); cam.rotation.set(P.pitch + Math.sin(T * 70) * shake * .03, P.yaw + Math.cos(T * 63) * shake * .03, 0);
       var sprint = Math.hypot(P.v.x, P.v.z) > 7.3 && state === 'play' ? 80 : 72; if (Math.abs(cam.fov - sprint) > .1) { cam.fov += (sprint - cam.fov) * Math.min(1, dt * 8); cam.updateProjectionMatrix(); } }
     cam.updateMatrixWorld();
-    P.swing = Math.min(1, P.swing + dt * 4); var s = Math.sin(P.swing * Math.PI); armDown += ((state === 'ask' && s < .02 ? .55 : 0) - armDown) * Math.min(1, dt * 9); arm.position.set(.56 - s * .2, -.46 + Math.sin(P.bob * 2) * .012 + s * .08 - armDown, -.95 - s * .15); arm.rotation.x = -s * 1.1;
+    P.swing = Math.min(1, P.swing + dt * 4); var s = Math.sin(P.swing * Math.PI); armDown += ((state === 'ask' && s < .02 ? .8 : 0) - armDown) * Math.min(1, dt * 9); arm.position.set(.56 - s * .2, -.46 + Math.sin(P.bob * 2) * .012 + s * .08 - armDown, -.95 - s * .15); arm.rotation.x = -s * 1.1;
     var m = MOOD[mood], c = Math.min(1, dt * 1.6); skyU.top.value.lerp(cA.set(m[0]), c); skyU.bot.value.lerp(cB.set(m[1]), c); scene.fog.color.copy(skyU.bot.value); hemi.intensity += ((mood === 'boss' ? 1.5 : mood === 'dienthoai' ? 1.6 : 1.9) - hemi.intensity) * c;
     var far = low ? 130 : 190; scene.fog.far = state === 'title' ? 330 : far; scene.fog.near = state === 'title' ? 120 : far * .4;
     sky.position.copy(cam.position); var q = state === 'title' ? tv.set(C, 14, C) : P.p; sun.position.set(Math.round(q.x) + 38, q.y + 62, Math.round(q.z) + 26); sun.target.position.set(Math.round(q.x), q.y, Math.round(q.z)); sunBox.position.set(cam.position.x + 300, cam.position.y + 330, cam.position.z + 205); sunBox.lookAt(cam.position);
@@ -793,6 +788,6 @@
     W.init(scene); mapBg = W.minimap(); buildHand(); decorate(); buildTrail(); buildGold(); buildDragon(); buildChests(); Sound.setMusic('title'); refreshWorld(); quality(low); goHome();
     Mi.sync(); $('bPlay').disabled = false; $('bPlay').textContent = S.score || gemCount() ? '▶️ Chơi tiếp' : '▶️ Bắt đầu phiêu lưu!'; requestAnimationFrame(frame);
     // hooks for the automated play-through in cong-cu/
-    window.__t = { chests: chests, endSession: endSession, S: function () { return S; }, P: P, tick: tick, get: function () { return { state: state, mode: mode, cur: cur && { q: cur.q, id: cur.q.id, type: cur.q.type, step: cur.step }, glide: !!glide, auto: auto, target: target(), combo: combo, boss: boss.hp, mood: mood, T: T }; }, boards: function () { return boards; }, choose: choose, next: next, keys: keys, begin: begin, W: W, setAuto: setAuto, navNow: function () { return nav; }, route: route, buildNav: function () { var t0 = performance.now(); buildNav(target()); return performance.now() - t0; }, noLock: function () { noLock = true; }, QS: QS, info: R.info, pick: pickOpt, answer: answer, boss: startBoss };
+    window.__t = { chests: chests, endSession: endSession, S: function () { return S; }, P: P, tick: tick, get: function () { return { state: state, mode: mode, cur: cur && { q: cur.q, id: cur.q.id, type: cur.q.type, step: cur.step }, glide: !!glide, auto: auto, target: target(), combo: combo, boss: boss.hp, mood: mood, T: T }; }, boards: function () { return boards; }, choose: choose, next: next, keys: keys, begin: begin, W: W, setAuto: setAuto, navNow: function () { return nav; }, route: route, buildNav: function () { var t0 = performance.now(); buildNav(target()); return performance.now() - t0; }, noLock: function () { noLock = true; }, QS: QS, info: R.info, boss: startBoss };
   }, 60);
 })();
