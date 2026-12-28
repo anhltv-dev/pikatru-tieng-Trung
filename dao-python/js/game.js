@@ -58,12 +58,15 @@
   var low = TOUCH || !!S.opts.low, pr = 1;
   function quality(l) { low = l; R.shadowMap.enabled = !l; sun.castShadow = !l; pr = Math.min(devicePixelRatio || 1, l ? 1.25 : 1.75); scene.traverse(function (o) { if (o.material) [].concat(o.material).forEach(function (m) { m.needsUpdate = true; }); }); size(); }
   // iPhone web pages cannot rotate the screen, so an upright touch screen gets the whole page turned 90 degrees; pt() maps a touch into game coordinates.
+  // answer blocks on a phone are drawn at full sharpness; walking around keeps the lighter setting
+  var sharpOn = false;
+  function sharp(on) { var r = on ? Math.max(pr, Math.min(devicePixelRatio || 1, 2)) : pr; if (on !== sharpOn) { sharpOn = on; if (R.getPixelRatio() !== r) R.setPixelRatio(r); } return r; }
   var ROT = false, VW = innerWidth, VH = innerHeight;
   function pt(e) { return ROT ? { x: e.clientY, y: innerWidth - e.clientX } : { x: e.clientX, y: e.clientY }; }
   function size() {
     ROT = TOUCH && innerHeight > innerWidth; VW = ROT ? innerHeight : innerWidth; VH = ROT ? innerWidth : innerHeight; var w = VW, h = VH, o = $('root'), d = document.documentElement.style;
     o.classList.toggle('rot', ROT); o.style.width = ROT ? w + 'px' : ''; o.style.height = ROT ? h + 'px' : ''; d.setProperty('--vw', w / 100 + 'px'); d.setProperty('--vh', h / 100 + 'px'); scrollTo(0, 0);
-    R.setPixelRatio(pr); R.setSize(w, h, false); cam.aspect = hcam.aspect = w / h; cam.updateProjectionMatrix(); hcam.updateProjectionMatrix(); }
+    R.setPixelRatio(sharpOn ? Math.max(pr, Math.min(devicePixelRatio || 1, 2)) : pr); R.setSize(w, h, false); cam.aspect = hcam.aspect = w / h; cam.updateProjectionMatrix(); hcam.updateProjectionMatrix(); if (cur && cur.phone && state === 'ask') phoneBoards(); }
   addEventListener('resize', size); addEventListener('orientationchange', function () { setTimeout(size, 150); setTimeout(size, 600); });
 
   // ---------- player ----------
@@ -244,8 +247,8 @@
   }
   function ambient(t, dt) {
     stepTrail(t, dt); stepGold(t, dt); stepChests(t, dt);
-    bot.visible = state !== 'title';
-    dog.visible = state !== 'title' && mode !== 'boss' && Mi.has('pet');
+    var big = state === 'ask' && cur && cur.phone; bot.visible = state !== 'title' && !big;
+    dog.visible = state !== 'title' && !big && mode !== 'boss' && Mi.has('pet');
     if (dog.visible) {
       var ds = Math.sin(P.yaw), dc = Math.cos(P.yaw), side = .55 * cam.aspect, gx = P.p.x - ds * 5.2 + dc * side, gz = P.p.z - dc * 5.2 - ds * side, ex = gx - dog.position.x, ez = gz - dog.position.z, dd = Math.hypot(ex, ez), run = dd > .5;
       if (dd > 25) { dog.position.x = gx; dog.position.z = gz; } else if (run) { var dk = Math.min(1, dt * 3.2); dog.position.x += ex * dk; dog.position.z += ez * dk; }
@@ -364,14 +367,45 @@
   // ---------- quiz ----------
   var mode = 'zone', combo = 0, cur = null, boards = [], sess = null, glide = null;
   function wrap(g, text, w) { var out = [], l = ''; text.split(' ').forEach(function (k) { var n = l ? l + ' ' + k : k; if (g.measureText(n).width > w && l) { out.push(l); l = k; } else l = n; }); out.push(l); return out; }
+  // biggest text (CSS px) that fits a block of w x h CSS px; the letter has its own strip on the left so the text gets the rest
+  var STRIP = 27, mg0 = document.createElement('canvas').getContext('2d');
+  function fitText(b, w, h) {
+    var iw = w - STRIP - 17, ih = h - 16, fs = 28, L, ws; for (; ; fs -= .5) {
+      mg0.font = font(b, fs * 4); L = b.raw ? b.text.split('\n') : [].concat.apply([], b.text.split('\n').map(function (x) { return wrap(mg0, x, iw * 4); })); ws = Math.max.apply(null, L.map(function (x) { return mg0.measureText(x).width; })) / 4;
+      if (fs <= 7 || (ws <= iw && L.length * fs * 1.2 <= ih)) return { fs: fs, L: L, w: ws };
+    }
+  }
+  function font(b, px) { return b.mono ? '700 ' + px + 'px Consolas,"Cascadia Mono",Menlo,"Courier New",monospace' : '800 ' + px + 'px "Segoe UI",system-ui,sans-serif'; }
   function drawBoard(b, st) {
-    var g = b.cv.getContext('2d'), w = 640, h = 320; g.fillStyle = st === 'off' ? '#6a6f86' : st === 'ok' ? '#22b455' : b.col; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(0, 0, w, 14); g.fillRect(0, 0, 14, h); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, h - 14, w, 14); g.fillRect(w - 14, 0, 14, h);
-    g.fillStyle = st === 'off' ? '#c9ccd8' : '#fffdf4'; g.fillRect(26, 26, w - 52, h - 52); if (st === 'read') { g.fillStyle = '#fff2a6'; g.fillRect(26, 26, w - 52, h - 52); }
-    g.fillStyle = st === 'off' ? '#6a6f86' : b.col; g.fillRect(26, 26, 74, 74); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 54px "Segoe UI",system-ui,sans-serif'; g.fillText(st === 'off' ? '✕' : st === 'ok' ? '✓' : b.let, 63, 65);
-    var fs = 62, L; do { g.font = b.mono ? '700 ' + fs + 'px Consolas,"Cascadia Mono","Courier New",monospace' : '800 ' + fs + 'px "Segoe UI",system-ui,sans-serif'; L = b.raw ? b.text.split('\n') : [].concat.apply([], b.text.split('\n').map(function (x) { return wrap(g, x, 470); })); fs -= 3; } while (fs > 22 && (L.length * fs * 1.24 > 250 || L.some(function (x) { return g.measureText(x).width > 480; })));
-    g.fillStyle = st === 'off' ? '#7b8096' : '#1d2350'; var lh = (fs + 3) * 1.2; if (b.raw && L.length > 1) { g.textAlign = 'left'; var x0 = 352 - Math.max.apply(null, L.map(function (x) { return g.measureText(x).width; })) / 2; }
-    L.forEach(function (x, i) { g.fillText(x, x0 === undefined ? 352 : x0, h / 2 + (i - (L.length - 1) / 2) * lh); }); b.tx.needsUpdate = true;
+    b.st = st; var g = b.cv.getContext('2d'), u = b.cv.width / b.w, w = b.w, h = b.h, on = st !== 'off', c = on ? st === 'ok' ? '#22b455' : b.col : '#6a6f86', e = 5; g.setTransform(u, 0, 0, u, 0, 0);
+    g.fillStyle = c; g.fillRect(0, 0, w, h); g.fillStyle = on ? st === 'read' ? '#fff2a6' : '#fffdf4' : '#c9ccd8'; g.fillRect(STRIP, e, w - STRIP - e, h - e * 2);
+    g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(0, 0, w, 3); g.fillRect(0, 0, 3, h); g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, h - 3, w, 3); g.fillRect(w - 3, 0, 3, h);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.font = '900 20px "Segoe UI",system-ui,sans-serif'; g.fillText(!on ? '✕' : st === 'ok' ? '✓' : b.let, STRIP / 2 + 1, h / 2 + 1);
+    var t = fitText(b, w, h), left = b.raw && t.L.length > 1, x0 = STRIP + (w - STRIP - e) / 2; b.fs = t.fs; if (left) { g.textAlign = 'left'; x0 -= t.w / 2; }
+    g.fillStyle = on ? '#1d2350' : '#7b8096'; g.font = font(b, t.fs); t.L.forEach(function (x, i) { g.fillText(x, x0, h / 2 + 1 + (i - (t.L.length - 1) / 2) * t.fs * 1.2); }); b.tx.needsUpdate = true;
+  }
+  // Phones: try the question on top and at the side, every number of columns, and keep the arrangement with the biggest text.
+  // The blocks stand square to the camera, so their size on screen is exact.
+  function phoneBoards() {
+    var A = $('ask'), n = boards.length, best = null, gap = 7, D = 6.4, f = VH / 2 / Math.tan(36 * Math.PI / 180), h1 = .46, code = $('aCode');
+    function use(side, cf) { A.classList.toggle('side', !!side); A.style.setProperty('--sw', side || 40); code.style.fontSize = cf ? cf + 'px' : ''; }
+    [0, 40, 47, 53, 60].forEach(function (side) {   // side = width of the question panel in % of the screen, 0 = on top
+      var cf = 0; if (cur.q.code) for (cf = side ? 16 : 13; cf > 11; cf--) { use(side, cf); if (code.scrollWidth <= code.clientWidth + 1 && (!side || A.offsetTop + A.offsetHeight <= VH - 6)) break; }
+      use(side, cf); var x = side ? A.offsetLeft + A.offsetWidth + 8 : 58, y = side ? 46 : A.offsetTop + A.offsetHeight + 8, w = VW - 10 - x, h = VH - 8 - y; if (side && A.offsetTop + A.offsetHeight > VH) return;
+      for (var c = 1; c <= n; c++) {
+        var r = Math.ceil(n / c), bw = Math.min(430, (w - gap * (c - 1)) / c), bh = Math.min(170, (h - gap * (r - 1)) / r); if (bh < 30 || bw < 90) continue; bh = Math.min(bh, Math.max(56, bw * .62));
+        var fs = boards.map(function (b) { return fitText(b, bw, bh).fs; }), lo = Math.min.apply(null, fs), sc = Math.min(lo, 21) + fs.reduce(function (a, b) { return a + b; }, 0) / n * .05 + bw * bh / 5e4 - (side ? .6 : 0) - (cur.q.code && code.scrollWidth > code.clientWidth + 1 ? 14 : 0);   // code cut off at the edge is worse than smaller text
+        if (!best || sc > best.sc) best = { sc: sc, side: side, cf: cf, x: x, y: y, w: w, h: h, c: c, r: r, bw: bw, bh: bh };
+      }
+    });
+    if (!best) best = { side: 0, cf: 11, x: 58, y: VH * .55, w: VW - 68, h: VH * .45 - 8, c: 2, r: Math.ceil(n / 2), bw: (VW - 68 - gap) / 2, bh: (VH * .45 - 8) / Math.ceil(n / 2) - gap };
+    use(best.side, best.cf); var u = Math.max(2, sharp(true)), s = D / f, yaw = cur.spot.yaw, sy = Math.sin(yaw), cy = Math.cos(yaw), sh = Math.sin(h1), ch = Math.cos(h1), top = best.y + (best.h - best.r * best.bh - (best.r - 1) * gap) / 2;
+    boards.forEach(function (b, k) {
+      var row = Math.floor(k / best.c), inRow = row === best.r - 1 ? n - row * best.c : best.c, px = best.x + best.w / 2 + (k % best.c - (inRow - 1) / 2) * (best.bw + gap), py = top + best.bh / 2 + row * (best.bh + gap), rt = (px - VW / 2) * s, up = (VH / 2 - py) * s, d = D + .1, fw = d * ch - up * sh;
+      b.w = best.bw; b.h = best.bh; b.cv.width = Math.round(b.w * u); b.cv.height = Math.round(b.h * u); b.tx.dispose(); b.m.scale.set(b.w * s, b.h * s, .4); b.m.rotation.order = 'YXZ'; b.m.rotation.x = h1;
+      b.home.set(cur.spot.x - sy * fw + cy * rt, cur.spot.y + 1.62 + d * sh + up * ch, cur.spot.z - cy * fw - sy * rt); drawBoard(b, b.st);
+    });
+    if (glide) glide.h1 = h1; else P.pitch = h1;
   }
   function clearBoards() { boards.forEach(function (b) { scene.remove(b.m); b.tx.dispose(); }); boards = []; }
   // spot = {x,y,z,yaw}: where the player stands while answering
@@ -392,15 +426,16 @@
     glide = { t: 0, p0: P.p.clone(), p1: new V3(spot.x, spot.y, spot.z), y0: P.yaw, y1: P.yaw + Math.atan2(Math.sin(spot.yaw - P.yaw), Math.cos(spot.yaw - P.yaw)), h0: P.pitch }; P.v.set(0, 0, 0);
     var cols = n > 4 ? 3 : n === 4 ? 2 : n, bw = cols === 3 ? 3.5 : 4.2, bh = bw / 2, rows = Math.ceil(n / cols), gap = .28, mid = .4 + (rows * bh + (rows - 1) * gap) / 2, need = (cols * (bw + gap)) / 2 / (Math.tan(36 * Math.PI / 180) * cam.aspect * .96), dist = Math.max(6.4, need), fx = -Math.sin(spot.yaw), fz = -Math.cos(spot.yaw), rx = Math.cos(spot.yaw), rz = -Math.sin(spot.yaw);
     glide.h1 = Math.atan((mid - 1.62) / dist) + .09; document.body.classList.add('asking');
+    var phone = cur.phone = VH <= 520 || VW <= 900;
     order.forEach(function (oi, k) {
-      var cv = document.createElement('canvas'); cv.width = 640; cv.height = 320; var tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+      var cv = document.createElement('canvas'); cv.width = 640; cv.height = 320; var tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4; tx.generateMipmaps = !phone; if (phone) tx.minFilter = THREE.LinearFilter;
       var row = Math.floor(k / cols), inRow = row === rows - 1 ? n - row * cols : cols, u = (k % cols - (inRow - 1) / 2) * (bw + gap), v = ((rows - 1) / 2 - row) * (bh + gap);
-      var side = new THREE.MeshLambertMaterial({ color: BCOL[k] }), m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, .5), [side, side, side, side, new THREE.MeshBasicMaterial({ map: tx, fog: false }), side]);
-      var b = { m: m, cv: cv, tx: tx, col: BCOL[k], let: LET[k], text: optText(q, oi), mono: !!q.mono, raw: !!(q.form && q.mono), oi: oi, on: true, home: new V3(spot.x + fx * dist + rx * u, spot.y + mid + v, spot.z + fz * dist + rz * u), shake: 0, k: k }; m.rotation.y = spot.yaw; m.userData.b = b; m.position.copy(b.home); m.position.y += 9 + k; drawBoard(b); scene.add(m); boards.push(b);
+      var side = new THREE.MeshLambertMaterial({ color: BCOL[k] }), m = new THREE.Mesh(new THREE.BoxGeometry(1, 1, .5), [side, side, side, side, new THREE.MeshBasicMaterial({ map: tx, fog: false }), side]);
+      var b = { m: m, cv: cv, tx: tx, col: BCOL[k], let: LET[k], text: optText(q, oi), mono: !!q.mono, raw: !!(q.form && q.mono), oi: oi, on: true, home: new V3(spot.x + fx * dist + rx * u, spot.y + mid + v, spot.z + fz * dist + rz * u), shake: 0, k: k, w: 300, h: 150 }; m.scale.set(bw, bh, 1); m.rotation.y = spot.yaw; m.userData.b = b; m.position.copy(b.home); m.position.y += 9 + k; if (!phone) drawBoard(b); scene.add(m); boards.push(b);
     });
     W.labels.forEach(function (l) { l.visible = false; });
     show($('ask'), true); show($('ex'), false); $('aQ').textContent = q.q; $('aCode').textContent = q.code || ''; show($('aCode'), !!q.code); $('ask').classList.toggle('hc', !!q.code); $('ask').classList.toggle('lc', (q.code || '').split('\n').length > 4); var fig = q.deep ? '' : Film.still(q.id); $('aFig').innerHTML = fig; show($('aFig'), !!fig); $('aSrc').textContent = q.src === '+' ? '🌟 Câu hiểu sâu · ' + q.zone.subject : '📘 ' + q.src.replace(/^[A-Z]+(?= )/, q.zone.subject); $('aNo').textContent = sess.label();
-    $('aTip').innerHTML = (TOUCH ? 'Chạm vào khối đáp án đúng' : 'Ngắm rồi <b>bấm chuột</b> để đập khối đáp án, hoặc bấm phím số 1–' + n + ' · <b>H</b> gợi ý (10 xu)'); stepText(); fitBoards(dist, mid, (rows * bh + (rows - 1) * gap) / 2, fx, fz);
+    $('aTip').innerHTML = (TOUCH ? 'Chạm vào khối đáp án đúng' : 'Ngắm rồi <b>bấm chuột</b> để đập khối đáp án, hoặc bấm phím số 1–' + n + ' · <b>H</b> gợi ý (10 xu)'); stepText(); $('ask').classList.remove('side'); $('aCode').style.fontSize = ''; if (phone) { $('toast').classList.remove('on'); phoneBoards(); } else fitBoards(dist, mid, (rows * bh + (rows - 1) * gap) / 2, fx, fz);
     readAloud(again); Sound.fx('pop');
   }
   // full mock exam; from = 'title' | 'pause' | 'win'
@@ -456,7 +491,7 @@
     if (ok) Sound.say('praise' + i, vid(q) + '_e'); else Sound.say(vid(q) + '_e');
   }
   function next() { if (state !== 'explain' || !cur || !cur.ready) return; Sound.stopVoice(); clearInterval($('exf')._film); show($('ex'), false); clearBoards(); cur = null; sess.next(); }
-  function endSession() { document.body.classList.remove('asking'); state = 'play'; cur = null; sess = null; glide = null; clearBoards(); show($('ask'), false); show($('ex'), false); W.labels.forEach(function (l) { l.visible = true; }); refreshWorld(); save(); turnT = 1.6; }
+  function endSession() { sharp(false); document.body.classList.remove('asking'); state = 'play'; cur = null; sess = null; glide = null; clearBoards(); show($('ask'), false); show($('ex'), false); W.labels.forEach(function (l) { l.visible = true; }); refreshWorld(); save(); turnT = 1.6; }
   function hint() {
     if (state !== 'ask' || cur.lock) return; if (S.xu < 10) return toast('💡 Gợi ý cần 10 xu. Nhặt thêm xu vàng trên đảo nhé!'); var q = cur.q, bad = q.type === 'seq' ? null : rand(boards.filter(function (b) { return b.on && !q.opts[b.oi][1]; }));
     if (q.type === 'seq') { var b = boards.filter(function (b) { return b.oi === q.steps[cur.step][1]; })[0]; b.shake = .8; drawBoard(b, 'read'); setTimeout(function () { if (b.on) drawBoard(b); }, 1500); } else if (bad) { bad.on = false; drawBoard(bad, 'off'); } else return toast('Các khối còn lại đều đúng rồi, đập thôi!');
@@ -522,7 +557,7 @@
   }
   function leaveBoss() { mode = 'zone'; boss.g.visible = false; show($('bossbar'), false); endSession(); goHome(); }
   function victory() {
-    state = 'cut'; document.body.classList.remove('asking'); clearBoards(); show($('ask'), false); boss.hp = 0; bossBar(); boss.dead = T; S.boss = true; S.wins++; S.score += 1000; Mi.earn(1000); S.xu += 50; save(); hud(); Sound.setMusic('win'); Sound.fx('gem'); Sound.say('l_win'); bot.cheer = 9; var A = W.ARENA;
+    state = 'cut'; sharp(false); document.body.classList.remove('asking'); clearBoards(); show($('ask'), false); boss.hp = 0; bossBar(); boss.dead = T; S.boss = true; S.wins++; S.score += 1000; Mi.earn(1000); S.xu += 50; save(); hud(); Sound.setMusic('win'); Sound.fx('gem'); Sound.say('l_win'); bot.cheer = 9; var A = W.ARENA;
     (function () { var f = 0, n = 0; ACT.forEach(function (z) { f += S.zones[z.id].first; n += S.zones[z.id].seen; }); var p = Math.round(f / Math.max(1, n) * 100); setTimeout(function () { Online.won(S.score, p >= 90 ? 'HUYỀN THOẠI PYTHON' : p >= 70 ? 'THỢ SĂN BUG' : 'LẬP TRÌNH VIÊN KIÊN CƯỜNG'); }, 1200); })();
     toast('🐍 “Ssss… Hết lỗi thật rồi! Ta chịu thua!”', 5000); for (var k = 0; k < 26; k++) setTimeout(function () { burst(A.x + (Math.random() - .5) * 24, A.y + 7 + Math.random() * 7, A.z - 6 + Math.random() * 6, 50, [rand(CONF), rand(CONF), '#fff'], 9, .24, 1.6, 5); Sound.fx('firework'); }, k * 420);
     setTimeout(function () {
@@ -768,7 +803,7 @@
     var far = low ? 130 : 190; scene.fog.far = state === 'title' ? 330 : far; scene.fog.near = state === 'title' ? 120 : far * .4;
     sky.position.copy(cam.position); var q = state === 'title' ? tv.set(C, 14, C) : P.p; sun.position.set(Math.round(q.x) + 38, q.y + 62, Math.round(q.z) + 26); sun.target.position.set(Math.round(q.x), q.y, Math.round(q.z)); sunBox.position.set(cam.position.x + 300, cam.position.y + 330, cam.position.z + 205); sunBox.lookAt(cam.position);
     if (state !== 'title') { markers(); $('cross').className = state === 'ask' && locked() && boardAt(0, 0) ? 'hot' : ''; show($('cross'), locked() && state !== 'explain'); }
-    R.clear(); R.render(scene, cam); if (state === 'play' || state === 'ask') { R.clearDepth(); R.render(hand, hcam); }
+    R.clear(); R.render(scene, cam); if (state === 'play' || (state === 'ask' && !(cur && cur.phone))) { R.clearDepth(); R.render(hand, hcam); }
   }
   function events() {
     if (mode === 'boss') return; var zi = -1; W.zones.forEach(function (o, i) { if (Math.hypot(P.p.x - o.x, P.p.z - o.z) < 24) zi = i; }); var id = zi < 0 ? 'plaza' : ZONES[zi].id;
@@ -788,6 +823,6 @@
     W.init(scene); mapBg = W.minimap(); buildHand(); decorate(); buildTrail(); buildGold(); buildDragon(); buildChests(); Sound.setMusic('title'); refreshWorld(); quality(low); goHome();
     Mi.sync(); $('bPlay').disabled = false; $('bPlay').textContent = S.score || gemCount() ? '▶️ Chơi tiếp' : '▶️ Bắt đầu phiêu lưu!'; requestAnimationFrame(frame);
     // hooks for the automated play-through in cong-cu/
-    window.__t = { chests: chests, endSession: endSession, S: function () { return S; }, P: P, tick: tick, get: function () { return { state: state, mode: mode, cur: cur && { q: cur.q, id: cur.q.id, type: cur.q.type, step: cur.step }, glide: !!glide, auto: auto, target: target(), combo: combo, boss: boss.hp, mood: mood, T: T }; }, boards: function () { return boards; }, choose: choose, next: next, keys: keys, begin: begin, W: W, setAuto: setAuto, navNow: function () { return nav; }, route: route, buildNav: function () { var t0 = performance.now(); buildNav(target()); return performance.now() - t0; }, noLock: function () { noLock = true; }, QS: QS, info: R.info, boss: startBoss };
+    window.__t = { chests: chests, endSession: endSession, S: function () { return S; }, P: P, tick: tick, get: function () { return { state: state, mode: mode, cur: cur && { q: cur.q, id: cur.q.id, type: cur.q.type, step: cur.step }, glide: !!glide, auto: auto, target: target(), combo: combo, boss: boss.hp, mood: mood, T: T }; }, boards: function () { return boards; }, choose: choose, next: next, keys: keys, begin: begin, W: W, setAuto: setAuto, navNow: function () { return nav; }, route: route, buildNav: function () { var t0 = performance.now(); buildNav(target()); return performance.now() - t0; }, noLock: function () { noLock = true; }, QS: QS, ask: function (id, why) { var sp = { x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw }; sess = { label: function () { return 'thử'; }, answered: function () {}, next: endSession }; ask(id, sp, why); }, info: R.info, boss: startBoss };
   }, 60);
 })();
